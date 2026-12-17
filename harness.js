@@ -1,9 +1,11 @@
 // MA000020 calculator — numerical harness + DOM smoke (Node + jsdom).
 // Run: node harness.js [path-to-html]
 const fs = require("fs");
+const path = require("path");
 const { JSDOM } = require("jsdom");
 const file = process.argv[2] || __dirname + "/site/index.html";
-const html = fs.readFileSync(file, "utf8");
+const html = fs.readFileSync(file, "utf8").replace(/<script src="(dated(?:-ui)?\.js)"><\/script>/g,
+  (_, name) => `<script>${fs.readFileSync(path.join(path.dirname(file),name),"utf8")}</script>`);
 
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("FAIL:", msg); } };
@@ -174,7 +176,7 @@ function dom() {
   ok(/cl 17.2/.test(txt()), "T8.3 civil shift note");
   click("Daily hire");
   ok(/follow-the-job/.test(txt()), "T8.4 daily hire note");
-  click("Next: enter your roster →");
+  click("Project an annual roster →");
   ok(/Select your roster/.test(txt()), "T8.5 step 2");
   click("Rotating 5D / 5A / 5N (8h, Mon–Fri)");
   ok(/Five successive/.test(txt()), "T8.6 civil status card");
@@ -184,10 +186,9 @@ function dom() {
   click("Calculate entitlements →");
   ok(/Estimated Annual Award Entitlement/.test(txt()), "T8.8 step 3");
   ok(/follow-the-job loading, rounded/.test(txt()), "T8.9 daily hire rate build");
-  const inp = d.querySelector(".tfrinp"); inp.value = "150000"; inp.dispatchEvent(new w.Event("input"));
-  ok(/Common-Law Set-Off/.test(txt()), "T8.10 set-off panel");
+  ok(!d.querySelector(".tfrinp"), "T8.10 projection cannot clear a salary");
   [...d.querySelectorAll(".tog")].forEach(t => t.click());
-  ok(d.getElementById("phtb") && /Highest penalty rate period/.test(txt()), "T8.11 PH clustering");
+  ok(!d.getElementById("phtb"), "T8.11 no averaged PH pay-period test");
   ok(/Total employment cost/.test(txt()), "T8.12 on-costs");
   ok(d.querySelectorAll(".dt").length === 2, "T8.13 day-by-day tables");
   ok(!/NaN|undefined|Infinity/.test(txt()), "T8.14 no NaN/undefined");
@@ -205,6 +206,27 @@ function dom() {
   ok(d.querySelector(".rpt").textContent.includes("constructionaward.briefer.com.au"), "T8.20 report header");
 }
 dom();
+
+/* T9 — dated workflow through the actual page controls. */
+{
+  const {w,E}=boot(), d=w.document;
+  E("st.fares=false;render()");
+  [...d.querySelectorAll('button')].find(b=>b.textContent==='Price dated shifts →').click();
+  ok(!d.getElementById('dated').hidden,'T9.1 dated workflow opens');
+  d.getElementById('dated-example').click();
+  const form=d.getElementById('dated-form');
+  const submit=()=>form.dispatchEvent(new w.Event('submit',{cancelable:true}));
+  submit();
+  const result=d.getElementById('dated-result');
+  ok(/\$593\.13/.test(result.textContent),'T9.2 part-time oracle through form');
+  ok(/2026-07-13 to 2026-07-19 · \$0\.00/.test(result.textContent),'T9.3 empty pay period stays separate');
+  d.getElementById('dated-periods').value='2026-07-13,2026-07-19';
+  submit();
+  ok(!result.textContent && /outside/.test(d.getElementById('dated-error').textContent),'T9.4 no stale result after invalid dates');
+  d.getElementById('dated-back').click();
+  ok(d.getElementById('dated').hidden && /Award classification/.test(d.getElementById('s1').textContent),'T9.5 profile remains accessible');
+  w.close();
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
