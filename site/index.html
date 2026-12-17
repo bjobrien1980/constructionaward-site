@@ -1,15 +1,1909 @@
-<!doctype html>
-<html lang="en-AU">
+<!DOCTYPE html>
+<!--
+  Copyright © 2026 Briefer Pty Ltd. All rights reserved.
+  Building and Construction General On-site Award 2020 —
+  Entitlements Calculator v1
+  Award reference: MA000020 · CW/ECW minimum rates per cl 19.1; industry
+  allowance cl 22; all-purpose allowances cl 21.1, 23.2, 23.8 (and, for weekly
+  hire, the cl 19.3(b) hourly-rate inclusions 23.7 and 23.9); hours cl 16;
+  shiftwork cl 17.1 (general building / residential / metal & engineering
+  construction) and cl 17.2 (civil construction); overtime cl 29; penalty
+  rates cl 30; annual leave cl 31 · Rates effective 1 July 2026 (PR799301;
+  expense-related allowances PR799458)
+  Ported from the Briefer Manufacturing Award calculator engine (v6
+  architecture: roster-grid status derivation · segment pricing ·
+  marginal-cost allocation · jurisdictional PH calendars · PH clustering test).
+  Scope: adult CW/ECW 1(a)–9, weekly hire (full-time / part-time), daily hire
+  (cl 19.3(a) follow-the-job loading) and casual. Excluded: apprentices and
+  trainees, lift industry (cl 42), forepersons and supervisors (cl 43),
+  carpenter-divers, piece rates, special rates (cl 23.10), inclement weather,
+  living away from home and travel time. MA000020 has no annualised wage
+  arrangements clause — salary absorption is a common-law set-off question,
+  which is what this calculator benchmarks.
+-->
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>Construction Award</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Building and Construction General On-site Award 2020 (MA000020) — Entitlements Calculator</title>
+  <meta name="claude:search" content="A three-step calculator for the Building and Construction General On-site Award 2020 (MA000020). Pick a CW/ECW classification, sector, allowances and employment type, paint a roster, and get the annualised award entitlement with standard and optimised allocations, a salary set-off comparison, a public holiday clustering test, on-costs and a day-by-day pay table. Olive-green header, card layout, printable report.">
+  <style>
+    :root {
+      --color-background-primary:   #ffffff;
+      --color-background-secondary: #f8fafc;
+      --color-background-tertiary:  #f1f5f9;
+      --color-text-primary:         #0f172a;
+      --color-text-secondary:       #64748b;
+      --color-border-tertiary:      #e2e8f0;
+      --color-border-secondary:     #cbd5e1;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Arial, sans-serif;
+      --font-mono: 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+      --border-radius-md: 8px;
+      --border-radius-lg: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--color-background-tertiary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+      color: var(--color-text-primary);
+    }
+
+    .w  { max-width: 660px; margin: 0 auto; }
+
+    /* ── header ── */
+    .hdr  { background: #1a2e05; border-radius: var(--border-radius-lg); padding: 18px 22px 0; margin-bottom: 14px; }
+    .ey   { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #bef264; font-weight: 500; margin-bottom: 5px; }
+    .ht   { font-size: 26px; font-weight: 600; color: #f1f5f9; line-height: 1.1; margin-bottom: 3px; }
+    .hs0  { font-size: 11px; color: #d9f99d; padding-bottom: 14px; }
+    .sp   { display: flex; gap: 18px; border-top: 1px solid #365314; padding: 10px 0; }
+    .pip  { display: flex; align-items: center; gap: 6px; font-size: 12px; background: none; border: none;
+            font-family: var(--font-sans); cursor: default; color: #bef264; }
+    .pip.a { color: #d9f99d; }
+    .pip.d { color: #a3c76d; cursor: pointer; }
+    .pc   { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 600; flex-shrink: 0; background: #365314; color: #bef264; }
+    .pip.a .pc { background: #4d7c0f; color: white; }
+    .pip.d .pc { background: #3f6212; color: #d9f99d; }
+
+    /* ── cards ── */
+    .cd  { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary);
+           border-radius: var(--border-radius-lg); padding: 16px 18px; margin-bottom: 12px; }
+    .ch  { font-size: 14px; font-weight: 600; color: var(--color-text-primary); margin-bottom: 3px; }
+    .cs  { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 12px; }
+
+    /* ── classification buttons ── */
+    .cb  { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px;
+           border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+           background: var(--color-background-primary); cursor: pointer; width: 100%; text-align: left;
+           margin-bottom: 4px; font-family: var(--font-sans); }
+    .cb.s { border-color: #4d7c0f; background: #f7fee7; }
+    .cn   { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
+    .csb  { font-size: 11px; color: var(--color-text-secondary); margin-left: 5px; }
+    .cr   { font-size: 11px; font-family: var(--font-mono); color: #94a3b8; flex-shrink: 0; margin-left: 10px; }
+    .cb.s .cr { color: #4d7c0f; }
+
+    /* ── toggle rows ── */
+    .tr  { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+           padding: 9px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+    .tr:last-child { border-bottom: none; }
+    .tl  { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
+    .td  { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+    .tog { width: 38px; height: 21px; border-radius: 11px; border: none; cursor: pointer;
+           position: relative; flex-shrink: 0; margin-top: 2px; transition: background .2s; }
+    .tth { position: absolute; width: 15px; height: 15px; border-radius: 50%; background: white;
+           top: 3px; transition: left .2s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+
+    /* ── employment type buttons ── */
+    .empbg { display: flex; gap: 4px; flex-shrink: 0; }
+    .empb  { padding: 5px 11px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+             background: var(--color-background-primary); color: var(--color-text-secondary);
+             font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font-sans); }
+    .empb.s { border-color: #4d7c0f; background: #4d7c0f; color: white; }
+
+    /* ── template grid ── */
+    .tg  { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px; }
+    .tb  { padding: 7px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+           background: var(--color-background-primary); color: var(--color-text-secondary);
+           font-size: 11px; cursor: pointer; text-align: left; font-family: var(--font-sans); }
+    .tb.s { border-color: #4d7c0f; background: #f7fee7; color: #4d7c0f; font-weight: 600; }
+
+    /* ── day of week grid ── */
+    .dg  { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 12px; }
+    .db  { padding: 6px 2px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+           background: var(--color-background-primary); color: var(--color-text-secondary);
+           font-size: 11px; font-weight: 600; cursor: pointer; font-family: var(--font-sans); }
+    .db.s { border-color: #4d7c0f; background: #4d7c0f; color: white; }
+
+    /* ── length buttons ── */
+    .lb  { display: flex; gap: 6px; align-items: center; }
+    .lb button { padding: 6px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary);
+                 background: var(--color-background-primary); color: var(--color-text-secondary);
+                 font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font-sans); }
+    .lb button.s { border-color: #4d7c0f; background: #4d7c0f; color: white; }
+    .lb input[type=number] { width: 62px; font-family: var(--font-mono); font-size: 11px; text-align: center;
+                              border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 5px; }
+
+    /* ── roster preview ── */
+    .pv  { background: var(--color-background-secondary); border-radius: var(--border-radius-lg);
+           padding: 12px; display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 10px; }
+    .ps  { display: flex; gap: 16px; flex-wrap: wrap; padding-top: 9px;
+           border-top: 0.5px solid var(--color-border-tertiary); margin-top: 9px; }
+    .pst label { font-size: 10px; color: var(--color-text-secondary); display: block; margin-bottom: 1px; }
+    .pst span  { font-size: 12px; font-weight: 600; color: var(--color-text-primary); font-family: var(--font-mono); }
+
+    /* ── nav buttons ── */
+    .nav { display: flex; gap: 8px; margin-top: 4px; }
+    .bp  { flex: 2; padding: 12px; border-radius: var(--border-radius-lg); font-size: 14px; font-weight: 600;
+           border: none; background: #4d7c0f; color: white; cursor: pointer; font-family: var(--font-sans); }
+    .bp:disabled { background: var(--color-background-secondary); color: var(--color-text-secondary); cursor: default; }
+    .bs  { flex: 1; padding: 11px; border-radius: var(--border-radius-lg); font-size: 12px; font-weight: 600;
+           border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary);
+           color: var(--color-text-primary); cursor: pointer; font-family: var(--font-sans); }
+
+    /* ── hero block ── */
+    .hero  { background: #1a2e05; border-radius: var(--border-radius-lg); padding: 22px 24px 20px; margin-bottom: 12px; }
+    .he    { font-size: 10px; color: #bef264; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 5px; }
+    .hv    { font-size: 38px; font-weight: 600; color: #f1f5f9; font-family: var(--font-mono); letter-spacing: -1px; line-height: 1; }
+    .hd    { font-size: 11px; color: #d9f99d; margin-top: 4px; }
+    .hst   { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid #365314; }
+    .hst label { font-size: 10px; color: #bef264; display: block; margin-bottom: 2px; }
+    .hst span  { font-size: 12px; font-weight: 600; color: #f1f5f9; font-family: var(--font-mono); }
+
+    /* ── optimised row ── */
+    .optrow  { margin-top: 14px; padding-top: 12px; border-top: 1px solid #365314; }
+    .optlbl  { font-size: 11px; color: #bef264; margin-bottom: 3px; }
+    .optval  { font-size: 22px; font-weight: 600; color: #d9f99d; font-family: var(--font-mono); }
+    .optsub  { font-size: 10px; color: #a3c76d; margin-top: 2px; line-height: 1.5; }
+
+    /* ── TFR ── */
+    .tfrrow    { margin-top: 14px; padding-top: 12px; border-top: 1px solid #365314; }
+    .tfrlbl    { font-size: 11px; color: #bef264; margin-bottom: 8px; }
+    .tfrfield  { display: flex; align-items: center; gap: 6px; }
+    .tfrsym    { font-size: 14px; color: #d9f99d; }
+    .tfrinp    { background: #142303; border: 1px solid #365314; border-radius: 6px; color: #f1f5f9;
+                 padding: 7px 10px; font-size: 14px; font-family: var(--font-mono); width: 160px; outline: none; }
+    .tfrinp:focus { border-color: #84cc16; }
+    .tfrinp::placeholder { color: #6b8f3a; font-size: 12px; }
+    .tfrclr    { background: none; border: none; color: #a3c76d; font-size: 11px; cursor: pointer;
+                 font-family: var(--font-sans); padding: 4px 6px; }
+    .tfrcomp   { margin-top: 12px; }
+    .tfrrow2   { display: flex; gap: 20px; flex-wrap: wrap; }
+    .tfritem label { font-size: 10px; color: #bef264; display: block; margin-bottom: 3px; }
+    .tfritem .pos  { font-size: 18px; font-weight: 600; font-family: var(--font-mono); color: #4ade80; }
+    .tfritem .neg  { font-size: 18px; font-weight: 600; font-family: var(--font-mono); color: #f87171; }
+    .tfritem .sub  { font-size: 10px; color: #a3c76d; margin-top: 1px; }
+
+    /* ── outer limit ── */
+    .olsec  { margin-top: 12px; padding-top: 12px; border-top: 1px solid #365314; }
+    .ollbl  { font-size: 10px; color: #bef264; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .08em; font-weight: 500; }
+    .olrow  { display: flex; gap: 20px; flex-wrap: wrap; }
+    .olitem label { font-size: 10px; color: #bef264; display: block; margin-bottom: 3px; }
+    .olitem .olv  { font-size: 18px; font-weight: 600; font-family: var(--font-mono); color: #4ade80; }
+    .olitem .sub  { font-size: 10px; color: #a3c76d; margin-top: 1px; }
+    .olnote { font-size: 10px; color: #a3c76d; margin-top: 8px; line-height: 1.5; }
+    .olwarn { font-size: 12px; color: #f87171; font-weight: 600; }
+    .olwarnsub { font-size: 11px; color: #bef264; margin-top: 4px; line-height: 1.5; }
+
+    /* ── breakdown ── */
+    .bkr  { display: flex; justify-content: space-between; align-items: center;
+            padding: 9px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+    .bkr:last-child { border-bottom: none; }
+    .bkt  { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; margin-top: 3px; }
+    .bktl { font-size: 14px; font-weight: 600; color: var(--color-text-primary); }
+    .bktv { font-size: 18px; font-weight: 600; color: #4d7c0f; font-family: var(--font-mono); }
+
+    /* ── day-by-day table ── */
+    .dtw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .dt  { border-collapse: collapse; font-size: 11px; min-width: 100%; }
+    .dt th { padding: 6px 10px; text-align: right; font-size: 9px; font-weight: 600; color: var(--color-text-secondary);
+             letter-spacing: .05em; text-transform: uppercase; border-bottom: 0.5px solid var(--color-border-tertiary);
+             background: var(--color-background-secondary); white-space: nowrap; }
+    .dt th.l  { text-align: left; }
+    .dt th.h  { background: #ecfccb; color: #3f6212; }
+    .dt th.m  { background: #ede9fe; color: #5b21b6; }
+    .dt th.o  { background: #fef2f2; color: #991b1b; }
+    .dt th.p  { background: #f0fdf4; color: #166534; }
+    .dt td    { padding: 6px 10px; border-bottom: 0.5px solid var(--color-border-tertiary);
+                color: var(--color-text-primary); text-align: right; white-space: nowrap; }
+    .dt td.l  { text-align: left; }
+    .dt .off td { color: var(--color-text-secondary); }
+    .dt .we   { background: #fffbeb; }
+    .wbd { font-size: 9px; font-weight: 600; background: #fef3c7; color: #92400e; padding: 1px 5px; border-radius: 3px; }
+    .dt .ft td { font-weight: 600; background: var(--color-background-secondary); border-top: 1px solid var(--color-border-secondary); }
+    .dt .ft .hvcol { color: #4d7c0f; font-family: var(--font-mono); }
+
+    /* ── roster tiles ── */
+    .tile { border-radius: 5px; display: inline-flex; flex-direction: column; align-items: center;
+            justify-content: center; flex-shrink: 0; gap: 1px; }
+
+    /* ── O'Neill card ── */
+    .ocard       { border-radius: var(--border-radius-lg); padding: 14px 16px; margin-bottom: 12px; border: 0.5px solid; }
+    .ocard.pass  { background: #f0fdf4; border-color: #86efac; }
+    .ocard.fail  { background: #fef2f2; border-color: #fca5a5; }
+    .ocard.ovr   { background: var(--color-background-secondary); border-color: var(--color-border-tertiary); }
+    .oct         { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .oct.pass    { color: #166534; }
+    .oct.fail    { color: #991b1b; }
+    .oct.ovr     { color: var(--color-text-primary); }
+    .ocr         { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ocri.ok     { color: #166534; }
+    .ocri.nk     { color: #991b1b; }
+    .ocl  { font-size: 10px; color: var(--color-text-secondary); margin-bottom: 3px; }
+    .ocv  { font-size: 14px; font-weight: 600; font-family: var(--font-mono); }
+    .ocb  { font-size: 10px; color: var(--color-text-secondary); margin-top: 2px; }
+    .ocn  { font-size: 11px; color: var(--color-text-secondary); margin-top: 8px; padding-top: 8px;
+            border-top: 0.5px solid var(--color-border-tertiary); line-height: 1.5; }
+    .ovrow { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+             margin-top: 8px; padding-top: 8px; border-top: 0.5px solid var(--color-border-tertiary); }
+    .ovrow span { font-size: 11px; color: var(--color-text-secondary); }
+
+    /* ── notes ── */
+    .nt  { background: #fffbeb; border: 0.5px solid #fde68a; border-radius: var(--border-radius-lg);
+           padding: 12px 16px; margin-top: 4px; }
+    .nth { font-size: 11px; font-weight: 600; color: #78350f; margin-bottom: 6px; }
+    .nt ul { font-size: 10px; color: #92400e; line-height: 1.7; padding-left: 14px; margin: 0; }
+
+    /* ── select inputs ── */
+    select { font-family: var(--font-sans); }
+
+    /* ── part-time inputs ── */
+    .ptinp { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px;
+             border-top: 0.5px solid var(--color-border-tertiary); }
+    .ptfield label { font-size: 11px; color: var(--color-text-secondary); display: block; margin-bottom: 5px; }
+    .ptfield input { width: 90px; font-family: var(--font-mono); font-size: 13px; text-align: center;
+                     border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px; }
+    .ptfield input:focus { outline: none; border-color: #4d7c0f; }
+
+    /* ── casual notice ── */
+    .casnote { margin-top: 10px; padding: 9px 12px; background: #fefce8; border: 0.5px solid #fde68a;
+               border-radius: var(--border-radius-md); font-size: 11px; color: #78350f; line-height: 1.5; }
+
+    /* ── PH clustering card ── */
+    .phsel { font-size: 12px; padding: 4px 8px; border: 0.5px solid var(--color-border-secondary);
+             border-radius: 6px; background: var(--color-background-primary);
+             color: var(--color-text-primary); font-family: inherit; }
+    .phwin { background: var(--color-background-secondary); border-radius: var(--border-radius-md);
+             padding: 9px 12px; margin-bottom: 8px; font-size: 11px; font-family: var(--font-mono);
+             color: var(--color-text-primary); line-height: 1.7; }
+
+    /* ── on-costs card ── */
+    .ocnote { font-size: 10px; color: var(--color-text-secondary); margin-top: 10px; line-height: 1.6; }
+
+    /* ── report header (print-only) ── */
+    .rpt  { display: none; border: 0.5px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin: 10px 0 2px; background: #fff; }
+    .rptr { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 7px; }
+    .rptl { font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin-bottom: 2px; }
+    .rptv { font-size: 12px; font-weight: 600; color: #0f172a; }
+    .rptd { font-size: 9.5px; color: #475569; line-height: 1.55; border-top: 0.5px solid #e2e8f0; padding-top: 6px; }
+
+    /* ── report reference field (screen-only) ── */
+    .refrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .refrow label { font-size: 11px; color: var(--color-text-secondary); }
+    .refinp { font-size: 12px; padding: 5px 9px; border: 0.5px solid var(--color-border-secondary); border-radius: 6px;
+              background: var(--color-background-primary); color: var(--color-text-primary); font-family: inherit; min-width: 220px; }
+
+    /* ── print button ── */
+    .print-btn { display: flex; align-items: center; gap: 6px; }
+
+    /* ── print styles ── */
+    @media print {
+      body { background: white !important; padding: 8px; }
+      .hdr { background: #1a2e05 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .hero { background: #1a2e05 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .nav, .no-print { display: none !important; }
+      .rpt { display: block !important; }
+      #s1, #s2 { display: none !important; }
+      #s3 { display: block !important; }
+      .cd, .nt, .ocard { break-inside: avoid; page-break-inside: avoid; }
+      .dtw { overflow: visible; }
+      /* day-by-day: both allocations always print, even if hidden on screen */
+      .dbdcard { break-inside: auto; page-break-inside: auto; }
+      .dbdbody { display: block !important; }
+      .dbdsec  { display: block !important; }
+      .dbdsec + .dbdsec { margin-top: 16px; }
+    }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Construction Award</h1>
-    <p>This site is under construction.</p>
-  </main>
+
+<div class="w">
+  <div class="hdr">
+    <div class="ey">Building and Construction General On-site Award 2020 · MA000020</div>
+    <div class="ht">Award Entitlements Calculator</div>
+    <div class="hs0">CW/ECW rates (cl 19.1) · Industry &amp; all-purpose allowances (cl 21–23) · Shiftwork cl 17.1 / 17.2 · Overtime cl 29 · Penalty rates cl 30 · Set-off &amp; BOOT benchmarking (no annualised wage clause) · Effective 1 July 2026</div>
+    <div class="sp" id="sp"></div>
+  </div>
+  <div id="rpthdr" class="rpt"></div>
+  <div id="s1"></div>
+  <div id="s2" style="display:none"></div>
+  <div id="s3" style="display:none"></div>
+  <div class="no-print" style="margin-top:24px;font-size:10px;color:#64748b;text-align:center;line-height:1.8;">
+    For information purposes only. Not legal advice.<br>
+    Refer to the Building and Construction General On-site Award 2020 [MA000020] and the Fair Work Ombudsman for authoritative guidance.<br>
+    © 2026 Briefer Pty Ltd. All rights reserved.
+  </div>
+</div>
+
+<script>
+/* ── Award constants ─────────────────────────────────────────────────────── */
+/* Building and Construction General On-site Award 2020 [MA000020]. FWC
+   consolidated award incorporating all amendments up to and including
+   1 July 2026 (PR799301 — minimum rates and wage-related allowances;
+   PR799458 — expense-related allowances). Figures transcribed from cl 19.1,
+   cl 21–23 and Schedule B of that consolidation.                           */
+const A = {
+  ORD:  38,          // cl 10, 16.1 — 38 ordinary hours/wk (averaged over the 20-day, 4-week RDO cycle)
+  DCAP: 8,           // daily ordinary-hours ceiling — cl 16.2, 16.8, 16.9(a), 16.10, 17.1(e), 17.2(c)(ii)
+  STD:  1119.10,     // standard rate — Level 3 (CW/ECW 3) weekly minimum (cl 2)
+  /* cl 19.1(a) — minimum weekly rates. Level 9 is ECW (metal and engineering
+     construction sector) only.                                              */
+  CLS: [
+    { id:"l1a", label:"CW/ECW 1(a)", sub:"Level 1 — new entrant, on commencement in the industry (A.2.1)",                         wk:1013.50 },
+    { id:"l1b", label:"CW/ECW 1(b)", sub:"Level 1 — after 3 months in the industry",                       wk:1033.50 },
+    { id:"l1c", label:"CW/ECW 1(c)", sub:"Level 1 — after 12 months in the industry",                      wk:1047.30 },
+    { id:"l1d", label:"CW/ECW 1(d)", sub:"Level 1 — substantive CW/ECW 1 requirements met (skills test / structured training)",                 wk:1066.00 },
+    { id:"l2",  label:"CW/ECW 2",    sub:"Level 2 — limited supervision; may be training toward CW/ECW 3",             wk:1087.50 },
+    { id:"l3",  label:"CW/ECW 3",    sub:"Level 3 — tradesperson / Engineering construction tradesperson L I (standard rate)", wk:1119.10 },
+    { id:"l4",  label:"CW/ECW 4",    sub:"Level 4 — Eng. construction tradesperson L II / technician L I",              wk:1154.40 },
+    { id:"l5",  label:"CW/ECW 5",    sub:"Level 5 — Special class eng. construction tradesperson L I / technician L II", wk:1189.60 },
+    { id:"l6",  label:"CW/ECW 6",    sub:"Level 6 — Special class tradesperson L II / technician L III",               wk:1221.30 },
+    { id:"l7",  label:"CW/ECW 7",    sub:"Level 7 — Special class tradesperson L III",                                  wk:1256.30 },
+    { id:"l8",  label:"CW/ECW 8",    sub:"Level 8 — Advanced eng. construction tradesperson L I / technician L IV",      wk:1286.70 },
+    { id:"l9",  label:"ECW 9",       sub:"Level 9 — Advanced eng. construction tradesperson L II / technician L V (ECW only)", wk:1309.50 },
+  ],
+  /* cl 22 — industry allowances (all purposes, cl 22.3). */
+  SECT: {
+    gen: { label:"General building & construction", ind:67.15, cl:"22.1(a)" },
+    res: { label:"Residential building & construction", ind:53.72, cl:"22.1(b)" },
+    civ: { label:"Civil construction", ind:67.15, cl:"22.1(a)" },
+    ecw: { label:"Metal & engineering construction", ind:67.15, cl:"22.1(a)" },
+  },
+  /* cl 21.1(a) — tool allowance (expense-related; all purposes). */
+  TOOL: [
+    { amt:0,     lbl:"None" },
+    { amt:41.22, lbl:"Carpenter/joiner, stonemason, tilelayer, floor sander & like" },
+    { amt:34.10, lbl:"Caster, fixer, floorlayer specialist, plasterer" },
+    { amt:29.26, lbl:"Bricklayer / refractory bricklayer" },
+    { amt:21.59, lbl:"Roof tiler/fixer, slate-ridger · metal & engineering construction tradesperson" },
+    { amt:9.89,  lbl:"Signwriter, painter, glazier" },
+  ],
+  UG:   20.14,       // cl 23.2(a) — underground (all purposes; not Operator classifications)
+  ELEC: 35.81,       // cl 23.8(a) — electrician's licence (all purposes)
+  AC:   88.41,       // cl 23.7 — air-conditioning / refrigeration (in the cl 19.3(b) weekly-hire hourly rate)
+  ICP:  52.60,       // cl 23.9(b) — in charge of plant (in the cl 19.3(b) weekly-hire hourly rate)
+  LH:   [0, 0.024, 0.053, 0.067, 0.090],   // cl 19.2(a) — leading hand: 1 · 2–5 · 6–10 · >10 persons (% of weekly rate)
+  FTJ:  52 / 50.4,   // cl 19.3(a) — daily hire follow-the-job loading factor
+  FA:   [0, 4.03, 6.38],                    // cl 23.6(b) — first aid, per day (not all-purpose)
+  MS:   [0, 0.77, 0.91, 1.41, 1.83, 2.24],  // cl 23.3(e)(i) — multistorey, per hour (not all-purpose)
+  MSL:  ["None","To 15th floor","16th–30th","31st–45th","46th–60th","61st +"],
+  FARES: 22.41,      // cl 26.1(a) — fares and travel pattern allowance, per day worked (expense-related)
+  CAS:  0.25,        // cl 12.4/12.5/12.6 — casual loading, additive (150→175, 200→225, PH 275)
+  PH:   2.50,        // cl 29.9, 30.1(e) — all work on public holidays
+  ALL:  0.175,       // cl 31.2(b) — annual leave loading (greater-of with shift loadings, cl 31.2(c))
+};
+/* ── On-costs rates (indicative) ─────────────────────────────────────────── */
+const OC = { super: 0.12, lsl: 0.017, ptax: 0.0485, wcomp: 0.018 };
+const RATES_EFFECTIVE = "1 July 2026 (PR799301, PR799458)";
+const ACC = "#4d7c0f";   // accent (site olive)
+
+const DOW   = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const SC    = { D:"#0369a1", M:"#0f766e", A:"#b45309", N:"#6d28d9", O:"#e2e8f0" };
+const TC    = { D:"white",   M:"white",   A:"white",   N:"white",   O:"#94a3b8" };
+const SL    = { D:"Day",     M:"Morn",    A:"Aft",     N:"Night",   O:"Off"     };
+const SF    = { D:"Day work / day shift", M:"Morning / early aft shift", A:"Afternoon shift", N:"Night / early morning shift", O:"Off" };
+
+const TMPLS = [
+  { id:"rdo19", label:"19-day month · 8h days + RDO (cl 16.2)",       wk:4, len:8,    p:[...Array(5).fill("D"),"O","O",...Array(5).fill("D"),"O","O",...Array(5).fill("D"),"O","O",...Array(4).fill("D"),"O","O","O"] },
+  { id:"mf38",  label:"Mon–Fri · 5 × 7.6h (no RDO, cl 16.8)",         wk:1, len:7.6,  p:[...Array(5).fill("D"),"O","O"] },
+  { id:"mf10",  label:"Mon–Fri · 10h days (rostered OT)",             wk:1, len:10,   p:[...Array(5).fill("D"),"O","O"] },
+  { id:"6d10",  label:"Mon–Sat · 10h days (Saturday OT)",              wk:1, len:10,   p:[...Array(6).fill("D"),"O"] },
+  { id:"n5",    label:"Night shift Mon–Fri (8h)",                     wk:1, len:8,    p:[...Array(5).fill("N"),"O","O"] },
+  { id:"rot3",  label:"Rotating 5D / 5A / 5N (8h, Mon–Fri)",          wk:3, len:8,    p:[...Array(5).fill("D"),"O","O",...Array(5).fill("A"),"O","O",...Array(5).fill("N"),"O","O"] },
+  { id:"fifo",  label:"14 days on / 7 off (12h)",                     wk:3, len:12,   p:[...Array(14).fill("D"),...Array(7).fill("O")] },
+  { id:"7d7n",  label:"7D / 7 off / 7N / 7 off (12h)",                wk:4, len:12,   p:[...Array(7).fill("D"),...Array(7).fill("O"),...Array(7).fill("N"),...Array(7).fill("O")] },
+  { id:"custom", label:"Custom roster…",                              wk:null, len:null, p:null },
+];
+
+
+/* ── Application state ───────────────────────────────────────────────────── */
+const st = {
+  step:1, cid:"l3",
+  sector:"gen",    // "gen" general building · "res" residential · "civ" civil · "ecw" metal & engineering construction
+  mode:"day",      // "day" day worker (cl 16) | "shift" shiftworker (cl 17.1 or 17.2 by sector)
+  lh:0,            // leading hand: 0 none · 1 (1 person) · 2 (2–5) · 3 (6–10) · 4 (>10) — cl 19.2
+  tool:0,          // tool allowance tier — cl 21.1(a)
+  ug:false,        // underground — cl 23.2(a)
+  elec:false,      // electrician's licence — cl 23.8
+  ac:false,        // air-conditioning / refrigeration — cl 23.7
+  icp:false,       // in charge of plant — cl 23.9
+  fa:0,            // first aid: 0 none · 1 minimum · 2 higher — cl 23.6(b)
+  ms:0,            // multistorey tier — cl 23.3(e)(i)
+  fares:true,      // fares and travel pattern allowance — cl 26.1
+  tid:"rdo19", sdow:0, sLen:8, cwk:2, cpat:null,
+  pnOvr:null,      // civil permanent night (cl 17.2(n)) override
+  nsOvr:null,      // shift-rate qualification override — cl 17.1(b)/(d) five-shift test or cl 17.2(m) five-successive test
+  swOvr:null,      // continuous shiftworker (cl 31.1(b), 5th week) override
+  tfr:null, wph:13, pp:"fn",
+  emp:"wk",        // "wk" full-time weekly hire · "dh" daily hire · "pt" part-time weekly hire · "cas" casual
+  ptHrs:null,
+  oncosts:false, phtest:false, dbd:false, dbdAlloc:"std",
+  phState:"VIC", ref:"",
+};
+
+
+/* ── Utilities ───────────────────────────────────────────────────────────── */
+const $a  = n => n.toLocaleString("en-AU", { style:"currency", currency:"AUD", minimumFractionDigits:0, maximumFractionDigits:0 });
+const f2  = n => parseFloat(n.toFixed(2));
+const f1  = n => parseFloat(n.toFixed(1));
+const r2  = n => Math.round(n * 100 + 1e-9) / 100;     // nearest cent, half-up (cl 19.3(a)(ii))
+const casAdd = () => st.emp === "cas" ? A.CAS : 0;
+
+/* Shift regime in force: null (day worker), "gen" (cl 17.1 — general
+   building, residential, metal & engineering construction) or "civ"
+   (cl 17.2 — civil construction).                                          */
+function shiftReg() {
+  if (st.mode !== "shift") return null;
+  return st.sector === "civ" ? "civ" : "gen";
+}
+
+/* ── Domain functions ────────────────────────────────────────────────────── */
+function getDays() {
+  const tmpl = TMPLS.find(t => t.id === st.tid);
+  const pat  = st.tid === "custom" ? (st.cpat || Array(st.cwk * 7).fill("O")) : tmpl.p;
+  const reg  = shiftReg();
+  return (pat || []).map((s, i) => {
+    let sh = s;
+    if (!reg && s !== "O") sh = "D";                // day workers have no shift tracks
+    if (reg === "civ" && s === "M") sh = "D";       // cl 17.2 has no morning/early-afternoon shift
+    return { s: sh, dow: (st.sdow + i) % 7, idx: i };
+  });
+}
+
+/* May ordinary hours be worked on this day? Day workers: Monday–Friday only
+   (cl 16.1) — weekend work is overtime (cl 30.1). cl 17.1 shiftworkers: all
+   Saturday/Sunday work attracts weekend overtime rates (cl 17.1(h)). cl 17.2
+   (civil) shiftworkers work ordinary hours on any day — Saturday 150%
+   (cl 17.2(k)), Sunday 200% (cl 17.2(l), 30.1(d)).                          */
+function ordOK(d) {
+  const reg = shiftReg();
+  if (reg === "civ") return true;
+  return d.dow < 5;
+}
+
+/* Ordinary-hour rate bands for a working day, as [[cumulative hour limit,
+   multiplier]] (casual add excluded), or null where no ordinary hours may
+   be worked.                                                                */
+function ordBands(d, S) {
+  if (!ordOK(d)) return null;
+  const reg = shiftReg();
+  if (reg === "civ") {
+    if (d.dow === 6) return [[Infinity, 2.00]];                          // cl 17.2(l) / 30.1(d)
+    if (d.dow === 5) return [[Infinity, 1.50]];                          // cl 17.2(k)
+    if (d.s === "D") return [[Infinity, 1.00]];
+    if (d.s === "N" && S.permN) return [[Infinity, 1.30]];               // cl 17.2(n)
+    if (S.nsDays.has(d.idx)) return [[Infinity, 1.50]];                  // cl 17.2(m)
+    return [[Infinity, 1.15]];                                           // cl 17.2(j)
+  }
+  if (reg === "gen" && d.s !== "D") {
+    if (S.brDays.has(d.idx)) return [[2, 1.50], [Infinity, 2.00]];       // cl 17.1(d) broken shifts
+    return [[Infinity, d.s === "M" ? 1.25 : 1.50]];                     // cl 17.1(b)(ii) / (b)(i)
+  }
+  return [[Infinity, 1.00]];
+}
+
+/* Overtime regime for a working day:
+   "dw"  — Mon–Fri day work: 150% first 2 hours, 200% thereafter (cl 29.4(a))
+   "sat" — Saturday: 150% first 2 hours, 200% thereafter (cl 30.1(a); the
+           cl 30.1(b) after-noon 200% rule is not time-modelled)
+   "sun" — Sunday: 200% (cl 30.1(d))
+   "flat"— 200%: cl 17.1 shift hours exceeded Mon–Fri (cl 17.1(i)); all
+           cl 17.2 shiftworker overtime (cl 17.2(i)).                        */
+function otKind(d) {
+  const reg = shiftReg();
+  if (reg === "civ") return "flat";
+  if (d.dow === 6) return "sun";
+  if (d.dow === 5) return "sat";
+  if (reg === "gen" && d.s !== "D") return "flat";
+  return "dw";
+}
+const OTB = { dw:[[2,1.50],[Infinity,2.00]], sat:[[2,1.50],[Infinity,2.00]], sun:[[Infinity,2.00]], flat:[[Infinity,2.00]] };
+
+/* Does this day's ordinary premium count as a cl 17 shift loading for the
+   cl 31.2(c) annual leave greater-of test?                                  */
+function isShiftPrem(d) {
+  const reg = shiftReg();
+  if (reg === "gen") return d.s !== "D" && d.dow < 5;
+  if (reg === "civ") return d.dow !== 6 && !(d.s === "D" && d.dow < 5);
+  return false;
+}
+
+/* Derive roster statuses:
+   cl 17.1 — five-shift test: shift rates apply when employed continuously
+   for 5 shifts Monday to Friday (cl 17.1(b)); otherwise "broken shifts"
+   (less than 38 ordinary hours over 5 consecutive shifts Mon–Fri) are paid
+   150% first 2 hours / 200% thereafter (cl 17.1(d)). Tested per calendar
+   week of the cycle.
+   cl 17.2 — permanent night (cl 17.2(n), three limbs) and five successive
+   afternoons or nights (cl 17.2(m)).
+   cl 31.1(b) — continuous shiftworker (5th week of leave), suggested from
+   the roster.                                                               */
+function deriveStatus(days, oh) {
+  const reg   = shiftReg();
+  const n     = days.length;
+  const work  = days.filter(d => d.s !== "O");
+  const isSh  = d => d.s === "M" || d.s === "A" || d.s === "N";
+  const nN    = reg === "civ" ? work.filter(d => d.s === "N").length : 0;
+  const offNightFrac = work.length ? (work.length - nN) / work.length : 1;
+
+  /* cl 17.1 five-shift test, per calendar week (Mon–Fri) */
+  const brDays = new Set(), weeks = [];
+  if (reg === "gen") {
+    const seen = new Set();
+    days.forEach(d => {
+      if (!isSh(d) || d.dow > 4) return;
+      const mon = ((d.idx - d.dow) % n + n) % n;
+      if (seen.has(mon)) return; seen.add(mon);
+      const wd = [0,1,2,3,4].map(k => days[(mon + k) % n]);
+      const nShift = wd.filter(isSh).length;
+      const hrs = nShift * oh;
+      const auto = nShift === 5 && hrs >= 38 - 1e-9;
+      const ok = st.nsOvr !== null ? st.nsOvr : auto;
+      weeks.push({ mon, nShift, hrs, ok });
+      if (!ok) wd.forEach(x => { if (isSh(x)) brDays.add(x.idx); });
+    });
+  }
+
+  /* cl 17.2(n) permanent night — limbs as in the suite engine */
+  let nightBlock = 0;
+  if (reg === "civ" && nN > 0 && nN < work.length) {
+    const arr = days.concat(days);
+    let i = 0;
+    while (i < 2 * n) {
+      if (arr[i].s === "D" || arr[i].s === "A") { i++; continue; }
+      let j = i;
+      while (j < 2 * n && arr[j].s !== "D" && arr[j].s !== "A") j++;
+      let f = -1, l = -1;
+      for (let k = i; k < j; k++) if (arr[k].s === "N") { if (f < 0) f = k; l = k; }
+      if (f >= 0) nightBlock = Math.max(nightBlock, Math.min(l - f + 1, n));
+      i = j;
+    }
+  }
+  const pnAuto = reg === "civ" && nN > 0 && (nN === work.length || nightBlock > 28 || offNightFrac < (1/3) - 1e-9);
+  const pnLimb = reg !== "civ" || nN === 0 ? null
+    : nN === work.length ? "(i)" : nightBlock > 28 ? "(ii)" : offNightFrac < (1/3) - 1e-9 ? "(iii)" : null;
+  const permN  = reg === "civ" && (st.pnOvr !== null ? st.pnOvr : pnAuto);
+
+  /* cl 17.2(m) five successive afternoons or nights — runs of consecutive
+     afternoon/night working shifts (day shifts break a run; off days do not;
+     the repeating pattern wraps).                                           */
+  const nsDays = new Set(), nsRuns = [];
+  if (reg === "civ" && !permN) {
+    const seq = work, isAN = d => d.s === "A" || d.s === "N";
+    if (seq.length && seq.every(isAN)) {
+      nsRuns.push({ len: seq.length, ok: true, wrap: true });
+    } else if (seq.length) {
+      const m = seq.length, arr = seq.concat(seq);
+      let i = 0;
+      while (i < m) {
+        if (!isAN(arr[i])) { i++; continue; }
+        let j = i;
+        while (j < i + m && isAN(arr[j])) j++;
+        const run = arr.slice(i, j), len = run.length;
+        const ok = st.nsOvr !== null ? st.nsOvr : len >= 5;
+        nsRuns.push({ len, ok, wrap: j > m });
+        if (!ok) run.forEach(d => nsDays.add(d.idx));
+        i = j;
+      }
+    }
+  }
+
+  const sunShifts = work.filter(d => d.dow === 6).length;
+  const satShifts = work.filter(d => d.dow === 5).length;
+  const wkFr      = work.length / days.length;
+  const phW       = st.wph * wkFr;
+  const swAuto    = !!reg && sunShifts > 0 && satShifts > 0 && work.some(d => d.s === "A" || d.s === "N");
+  const sw        = st.swOvr !== null ? st.swOvr : swAuto;
+
+  return { reg, brDays, weeks, permN, pnAuto, pnLimb, nightBlock, nN, offNightFrac, nsDays, nsRuns,
+           sw, swAuto, sunShifts, satShifts, wkFr, phW, nWork: work.length };
+}
+
+/* Per-day pay engine — rate segments and pay. Multipliers carry the
+   additive casual loading (cl 12.4–12.6). hr = ordinary hourly rate.        */
+function computeRow(d, oh, oth, hr, S) {
+  if (d.s === "O") return { segs:[], pay:0, ordHrs:0, otHrs:0, ordPay:0, shPrem:0 };
+  const ca = casAdd();
+  const segs = [];
+  let ordPay = 0, shPrem = 0;
+  const bands = ordBands(d, S) || [];
+  let rem = oh, prev = 0;
+  const prem = isShiftPrem(d);
+  for (const [lim, m] of bands) {
+    if (rem <= 1e-9) break;
+    const h = Math.min(rem, lim - prev);
+    if (h > 1e-9) {
+      segs.push({ h, m: m + ca, ot:false }); ordPay += h * (m + ca) * hr;
+      if (prem) shPrem += h * (m - 1) * hr;
+    }
+    rem -= Math.max(0, h); prev = lim;
+  }
+  let otPay = 0;
+  if (oth > 1e-9) {
+    let r = oth, p = 0;
+    for (const [lim, m] of OTB[otKind(d)]) {
+      if (r <= 1e-9) break;
+      const h = Math.min(r, lim - p);
+      if (h > 1e-9) { segs.push({ h, m: m + ca, ot:true }); otPay += h * (m + ca) * hr; }
+      r -= h; p = lim;
+    }
+  }
+  return { segs, pay: ordPay + otPay, ordHrs: oh, otHrs: oth, ordPay, shPrem };
+}
+
+/* Optimised (employer-minimum) allocation: the same worked hours, with the
+   ordinary-hours pool assigned by marginal-cost minimisation — each step
+   places ordinary time where it displaces the most expensive overtime hour,
+   subject to the 8-hour daily ordinary ceiling.                            */
+function computeOptRows(days, cw, hr, S, ordHrsPerWk) {
+  const work = days.filter(d => d.s !== "O");
+  const elig = work.filter(ordOK);
+  const cap  = Math.min(st.sLen, A.DCAP);
+  let pool = Math.min(ordHrsPerWk * cw, elig.length * cap);
+  const oh = {}; work.forEach(d => oh[d.idx] = 0);
+
+  const ordBand = d => {
+    const bands = ordBands(d, S), h = oh[d.idx];
+    for (const b of bands) if (h < b[0] - 1e-9) return { m: b[1], dist: b[0] - h };
+    return { m: bands[bands.length - 1][1], dist: Infinity };
+  };
+  const otBand = d => {                       // marginal (last) overtime hour + distance to band edge
+    const oth = st.sLen - oh[d.idx];
+    if (oth <= 1e-9) return { m: 0, dist: 0 };
+    const k = otKind(d);
+    if (k === "dw" || k === "sat") return oth > 2 + 1e-9 ? { m: 2.00, dist: oth - 2 } : { m: 1.50, dist: oth };
+    return { m: 2.00, dist: oth };
+  };
+
+  let guard = 0;
+  while (pool > 1e-9 && guard++ < 20000) {
+    let best = null, bestSave = -Infinity;
+    for (const d of elig) {
+      const room = cap - oh[d.idx];
+      if (room <= 1e-9) continue;
+      const ob = ordBand(d), tb = otBand(d);
+      if (tb.m - ob.m > bestSave + 1e-12) { bestSave = tb.m - ob.m; best = { d, ob, tb, room }; }
+    }
+    if (!best) break;
+    const c = Math.min(pool, best.room, Math.max(0.05, Math.min(best.ob.dist, best.tb.dist)));
+    oh[best.d.idx] += c; pool -= c;
+  }
+  return days.map(d => {
+    if (d.s === "O") return { ...computeRow(d, 0, 0, hr, S), ...d };
+    return { ...computeRow(d, oh[d.idx], st.sLen - oh[d.idx], hr, S), ...d };
+  });
+}
+
+/* Ordinary-time dollars in a set of day rows (overtime excluded) — the
+   shift-pay component of OTE for SG purposes.                               */
+function oteCycleDollars(rows) {
+  return rows.reduce((s, r) => s + (r.ordPay || 0), 0);
+}
+
+/* ── Public holiday calendars (all States/Territories) & clustering (v6) ── */
+/* Rules encoded per each jurisdiction's public holidays legislation as at
+   July 2026, validated against the Fair Work Ombudsman's published 2026
+   lists and official state sources. WA includes the 2028 reform (Public and
+   Bank Holidays Amendment Bill 2025). NSW includes the announced ANZAC Day
+   additional-Monday trial (2026–2027 only). TAS substitutes weekend-falling
+   holidays; all other jurisdictions add. Regional, part-day, restricted and
+   bank-only holidays are excluded.                                          */
+const PPF = {
+  wk: { label:"weekly",      ppy:52, days:7  },
+  fn: { label:"fortnightly", ppy:26, days:14 },
+  mo: { label:"monthly",     ppy:12, days:null },
+};
+const PH_FROM = 2026, PH_TO = 2045;
+const WA_ELECTION_YEARS = [2029, 2033, 2037, 2041, 2045]; // WA Labour Day: 3rd Mon Mar in these years from 2028
+const PH_STATES = [
+  ["WA","Western Australia"], ["NSW","New South Wales"], ["VIC","Victoria"],
+  ["QLD","Queensland"], ["SA","South Australia"], ["TAS","Tasmania"],
+  ["NT","Northern Territory"], ["ACT","Australian Capital Territory"],
+];
+
+function easterSunday(y) { // Butcher's algorithm (Gregorian computus)
+  const a=y%19, b=Math.floor(y/100), c=y%100, d=Math.floor(b/4), e=b%4,
+        f=Math.floor((b+8)/25), g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30,
+        i=Math.floor(c/4), k=c%4, l=(32+2*e+2*i-h-k)%7, m2=Math.floor((a+11*h+22*l)/451),
+        mo=Math.floor((h+l-7*m2+114)/31), da=((h+l-7*m2+114)%31)+1;
+  return new Date(Date.UTC(y, mo-1, da));
+}
+const phYmd  = (y,m,d) => new Date(Date.UTC(y, m-1, d));
+const phAddD = (dt,n)  => new Date(dt.getTime() + n*86400000);
+const phDow  = dt => (dt.getUTCDay()+6)%7;   // 0=Mon … 5=Sat, 6=Sun
+function nthDow(y,m,w,n){ const f=phYmd(y,m,1); return phAddD(f,(w-phDow(f)+7)%7+(n-1)*7); }
+function lastDowOf(y,m,w){ const l=phAddD(phYmd(y,m+1,1),-1); return phAddD(l,-((phDow(l)-w+7)%7)); }
+function monOnOrAfter(dt){ return phAddD(dt,(0-phDow(dt)+7)%7); }
+const PH_DN = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const PH_MN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const phFmt = dt => PH_DN[phDow(dt)]+" "+dt.getUTCDate()+" "+PH_MN[dt.getUTCMonth()]+" "+dt.getUTCFullYear();
+const phFmtM = dt => PH_MN[dt.getUTCMonth()]+" "+dt.getUTCFullYear();
+
+/* shared holiday blocks */
+function phNY(p, y, mode) {                       // mode: "addl" | "subst"
+  const ny = phYmd(y,1,1), w = phDow(ny);
+  if (w < 5) { p(ny,"New Year's Day"); return; }
+  const mon = phAddD(ny, w===5?2:1);
+  if (mode === "addl") { p(ny,"New Year's Day"); p(mon,"New Year's Day (additional)"); }
+  else p(mon,"New Year's Day (observed)");
+}
+function phAusDay(p, y) {                         // all jurisdictions: Monday instead when weekend
+  const au = phYmd(y,1,26), w = phDow(au);
+  if (w >= 5) p(phAddD(au, w===5?2:1),"Australia Day (observed)"); else p(au,"Australia Day");
+}
+function phEaster(p, y, opt) {
+  const es = easterSunday(y);
+  p(phAddD(es,-2),"Good Friday");
+  if (opt.sat) p(phAddD(es,-1),"Easter Saturday");
+  if (opt.sun) p(es,"Easter Sunday");
+  p(phAddD(es,1),"Easter Monday");
+}
+function phAnzac(p, y, addl) {
+  const az = phYmd(y,4,25); p(az,"ANZAC Day");
+  if (addl && phDow(az) >= 5) p(phAddD(az, phDow(az)===5?2:1),"ANZAC Day (additional)");
+}
+function phDec(p, y, mode, boxLbl) {              // Christmas / Boxing (net public holiday days)
+  const xm = phYmd(y,12,25), w = phDow(xm), L = boxLbl || "Boxing Day";
+  if (mode === "addl") {
+    p(xm,"Christmas Day"); p(phYmd(y,12,26),L);
+    if (w===5) { p(phYmd(y,12,27),"Christmas Day (additional)"); p(phYmd(y,12,28),L+" (additional)"); }
+    else if (w===6) { p(phYmd(y,12,27),L+" (additional)"); }        // Xmas Sun / Boxing Mon → Tue 27
+    else if (w===4) { p(phYmd(y,12,28),L+" (additional)"); }        // Xmas Fri / Boxing Sat → Mon 28
+  } else {                                                          // TAS: substituted days
+    if (w===5)      { p(phYmd(y,12,27),"Christmas Day (observed)"); p(phYmd(y,12,28),L+" (observed)"); }
+    else if (w===6) { p(phYmd(y,12,26),L); p(phYmd(y,12,27),"Christmas Day (observed)"); }
+    else if (w===4) { p(xm,"Christmas Day"); p(phYmd(y,12,28),L+" (observed)"); }
+    else            { p(xm,"Christmas Day"); p(phYmd(y,12,26),L); }
+  }
+}
+
+function holidaysFor(state, y) {
+  const H = []; const p = (dt,lbl) => H.push({ t:dt.getTime(), dt, lbl });
+  switch (state) {
+    case "WA":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      p(nthDow(y,3,0, y<2028 ? 1 : (WA_ELECTION_YEARS.indexOf(y)>=0 ? 3 : 2)),"Labour Day");
+      phEaster(p,y,{sat:y>=2028, sun:true}); phAnzac(p,y,true);
+      p(y<2028 ? nthDow(y,6,0,1) : nthDow(y,11,0,2),"WA Day");
+      p(y<2028 ? lastDowOf(y,9,0) : nthDow(y,6,0,2),"King's Birthday"+(y<2028?" (proclaimed — approx.)":""));
+      if (y>=2028) p(lastDowOf(y,9,0),"Show Day (proclaimed — approx.)");
+      phDec(p,y,"addl"); break;
+    case "NSW":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      phEaster(p,y,{sat:true, sun:true});
+      phAnzac(p,y, y===2026 || y===2027);          // announced trial years only
+      p(nthDow(y,6,0,2),"King's Birthday"); p(nthDow(y,10,0,1),"Labour Day");
+      phDec(p,y,"addl"); break;
+    case "VIC":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      p(nthDow(y,3,0,2),"Labour Day");
+      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
+      p(nthDow(y,6,0,2),"King's Birthday");
+      p(lastDowOf(y,9,4),"Friday before AFL Grand Final (proclaimed — approx.)");
+      p(nthDow(y,11,1,1),"Melbourne Cup Day (metro — regional dates vary)");
+      phDec(p,y,"addl"); break;
+    case "QLD":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
+      p(nthDow(y,5,0,1),"Labour Day"); p(nthDow(y,10,0,1),"King's Birthday");
+      phDec(p,y,"addl"); break;
+    case "SA":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      p(nthDow(y,3,0,2),"Adelaide Cup Day (proclaimed — approx.)");
+      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
+      p(nthDow(y,6,0,2),"King's Birthday"); p(nthDow(y,10,0,1),"Labour Day");
+      phDec(p,y,"addl","Proclamation Day holiday"); break;
+    case "TAS":
+      phNY(p,y,"subst"); phAusDay(p,y);
+      p(nthDow(y,3,0,2),"Eight Hours Day");
+      phEaster(p,y,{sat:false, sun:false}); phAnzac(p,y,false);
+      p(nthDow(y,6,0,2),"King's Birthday");
+      phDec(p,y,"subst"); break;
+    case "NT":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
+      p(nthDow(y,5,0,1),"May Day"); p(nthDow(y,6,0,2),"King's Birthday");
+      p(nthDow(y,8,0,1),"Picnic Day");
+      phDec(p,y,"addl"); break;
+    case "ACT":
+      phNY(p,y,"addl"); phAusDay(p,y);
+      p(nthDow(y,3,0,2),"Canberra Day");
+      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,true);
+      p(monOnOrAfter(phYmd(y,5,27)),"Reconciliation Day");
+      p(nthDow(y,6,0,2),"King's Birthday"); p(nthDow(y,10,0,1),"Labour Day");
+      phDec(p,y,"addl"); break;
+  }
+  return H;
+}
+
+function phListAll(state, fromY, toY) {           // deduped by date (coinciding holidays share one PH day)
+  const map = new Map();
+  for (let y=fromY; y<=toY+1; y++) holidaysFor(state, y).forEach(h => {
+    if (map.has(h.t)) map.get(h.t).lbl += " / " + h.lbl; else map.set(h.t, { t:h.t, dt:h.dt, lbl:h.lbl });
+  });
+  return [...map.values()].sort((a,b) => a.t - b.t);
+}
+
+const _phWorstCache = {};
+function phWorst(state, ppKey) {
+  const ck = state + ":" + ppKey;
+  if (_phWorstCache[ck]) return _phWorstCache[ck];
+  const phs = phListAll(state, PH_FROM, PH_TO);
+  let best;
+  if (ppKey === "mo") {
+    const g = new Map();
+    phs.forEach(h => { const y=h.dt.getUTCFullYear(); if (y<PH_FROM||y>PH_TO) return;
+      const k=y*12+h.dt.getUTCMonth(); if (!g.has(k)) g.set(k,[]); g.get(k).push(h); });
+    best = { n:0, reps:[] };
+    [...g.entries()].sort((a,b)=>a[0]-b[0]).forEach(([k,items]) => {
+      const y=Math.floor(k/12), m=k%12;
+      const rep = { start:phYmd(y,m+1,1), end:phAddD(phYmd(y,m+2,1),-1), items };
+      if (items.length > best.n) best = { n:items.length, reps:[rep] };
+      else if (items.length === best.n) best.reps.push(rep);
+    });
+  } else {
+    const L = PPF[ppKey].days, lim = phYmd(PH_TO,12,31).getTime();
+    best = { n:0, reps:[] };
+    phs.forEach(a => {                            // any max-count window can be anchored at a PH
+      if (a.t > lim || a.dt.getUTCFullYear() < PH_FROM) return;
+      const end = a.t + (L-1)*86400000;
+      const items = phs.filter(h => h.t >= a.t && h.t <= end);
+      const rep = { start:a.dt, end:phAddD(a.dt, L-1), items };
+      if (items.length > best.n) best = { n:items.length, reps:[rep] };
+      else if (items.length === best.n && (best.reps.length === 0 || a.t > best.reps[best.reps.length-1].end.getTime()))
+        best.reps.push(rep);                      // keep non-overlapping representatives only
+    });
+  }
+  _phWorstCache[ck] = best;
+  return best;
+}
+
+/* Recurring Easter–ANZAC cluster (window anchored at Good Friday) */
+function phEasterCluster(state, ppKey) {
+  if (ppKey === "mo") return null;
+  const L = PPF[ppKey].days;
+  const fromY = state === "WA" ? 2028 : PH_FROM;  // WA: Easter Saturday reform commences 2028
+  let max = 0, years = [];
+  for (let y = fromY; y <= PH_TO; y++) {
+    const phs = phListAll(state, y, y);
+    const gf = phAddD(easterSunday(y), -2), end = gf.getTime() + (L-1)*86400000;
+    const n = phs.filter(h => h.t >= gf.getTime() && h.t <= end).length;
+    if (n > max) { max = n; years = [y]; } else if (n === max) years.push(y);
+  }
+  return { max, years, fromY };
+}
+
+/* Ordinary hourly rate build-up (cl 2 "ordinary hourly rate"; cl 19.3).
+   Weekly hire (full-time, part-time) and casual — cl 19.3(b): (minimum
+   weekly rate + industry allowance + tool + underground + air-conditioning/
+   refrigeration + electrician's licence + in charge of plant + leading hand
+   amount) ÷ 38.
+   Daily hire — cl 19.3(a) follow-the-job loading: (minimum weekly rate +
+   industry + tool + underground) × 52/50.4, rounded to the cent, ÷ 38,
+   rounded to the cent; plus the leading hand amount × 52/50.4 ÷ 38
+   (cl 19.2(b)) and the electrician's licence (all purposes, cl 23.8) ÷ 38.
+   The cl 23.7 and 23.9 allowances sit outside the cl 19.3(a) build and are
+   paid to daily hire employees as flat weekly amounts.                      */
+function rateBuild(cls) {
+  const ind  = A.SECT[st.sector].ind;
+  const tool = A.TOOL[st.tool].amt;
+  const ug   = st.ug   ? A.UG   : 0;
+  const elec = st.elec ? A.ELEC : 0;
+  const ac   = st.ac   ? A.AC   : 0;
+  const icp  = st.icp  ? A.ICP  : 0;
+  const lh   = A.LH[st.lh] * cls.wk;
+  const minHr = cls.wk / A.ORD;
+  if (st.emp === "dh") {
+    const ftjWk = r2((cls.wk + ind + tool + ug) * A.FTJ);
+    const ftjHr = r2(ftjWk / A.ORD);
+    const lhHr  = lh * A.FTJ / A.ORD;
+    const hr    = ftjHr + lhHr + elec / A.ORD;
+    return { dh:true, ind, tool, ug, elec, ac, icp, lh, minHr, ftjWk, ftjHr, lhHr, hr, flatWk: ac + icp, apWk: null };
+  }
+  const apWk = ind + tool + ug + elec + ac + icp + lh;
+  return { dh:false, ind, tool, ug, elec, ac, icp, lh, minHr, hr: (cls.wk + apWk) / A.ORD, flatWk: 0, apWk };
+}
+
+function compute() {
+  const cls  = A.CLS.find(c => c.id === st.cid) || A.CLS[5];
+  const days = getDays();
+  const work = days.filter(d => d.s !== "O");
+  if (!work.length) return null;
+  if (st.emp === "pt" && (!st.ptHrs || st.ptHrs <= 0)) return null;
+
+  const cw  = days.length / 7;
+  const cpy = 52 / cw;
+  const ordHrsPerWk = st.emp === "pt" ? st.ptHrs : A.ORD;
+  const fte         = ordHrsPerWk / A.ORD;
+  const ca          = casAdd();
+
+  const RB = rateBuild(cls);
+  const hr = RB.hr;
+
+  /* Standard (equal) allocation: the ordinary-hours pool is spread uniformly
+     across shifts on which ordinary hours may be worked, capped at 8 per day;
+     the rest of each shift is overtime.                                     */
+  const cap  = Math.min(st.sLen, A.DCAP);
+  const elig = work.filter(ordOK);
+  if (!elig.length) return null;
+  const oh  = Math.min((ordHrsPerWk * cw) / elig.length, cap);
+  const oth = Math.max(0, st.sLen - oh);
+
+  const S = deriveStatus(days, oh);
+
+  const rows = days.map(d => {
+    if (d.s === "O") return { ...computeRow(d, 0, 0, hr, S), ...d };
+    const dOh = ordOK(d) ? oh : 0;
+    return { ...computeRow(d, dOh, st.sLen - dOh, hr, S), ...d };
+  });
+  const stot   = rows.reduce((s, r) => s + r.pay, 0);
+  const fullWk = stot / cw;
+
+  /* Annual leave — cl 31. NES 4 weeks; 5 for a continuous shiftworker
+     (cl 31.1(b)). Leave pay: ordinary-time hours at the ordinary hourly rate
+     (cl 31.2(a)); loading: the greater of 17.5% or the cl 17 shift loadings
+     the employee would have received (cl 31.2(b)/(c)). Leave is expressed as
+     an adjustment to 52 weeks of roster pay — negative where the roster
+     carries overtime or weekend work that leave pay excludes.              */
+  const nes = st.emp === "cas" ? 0 : S.sw ? 5 : 4;
+  let alP = 0, alMethod = "n/a", leaveWk = 0, loadA = 0, loadB = 0, lBase = 0;
+  if (st.emp !== "cas") {
+    lBase = ordHrsPerWk * hr;
+    loadA = A.ALL * lBase;
+    loadB = rows.reduce((s, r) => s + (r.shPrem || 0), 0) / cw;
+    alMethod = loadA >= loadB ? "loading" : "shift";
+    leaveWk  = lBase + Math.max(loadA, loadB);
+    alP = nes * (leaveWk - fullWk) / cpy;
+  }
+
+  /* Public holidays — expected PHs on rostered working days = PHs/yr ×
+     working-day fraction. Shiftworker mode: rostered PH shifts are worked at
+     250% (cl 29.9, 30.1(e); casual 275%, cl 12.6). Day-worker mode: PHs are
+     not worked and paid without loss for ordinary hours (NES s 116); rostered
+     overtime is lost. Casuals are paid only for worked PHs (cl 12.4).       */
+  let phP = 0, phDet = { worked:0, idle:0, incW:0, incI:0 };
+  {
+    const n = work.length;
+    let ohSum = 0, othSum = 0, ordPaySum = 0, otPaySum = 0;
+    rows.forEach(r => {
+      if (r.s === "O") return;
+      ohSum += r.ordHrs; othSum += r.otHrs;
+      ordPaySum += r.ordPay; otPaySum += (r.pay - r.ordPay);
+    });
+    const ohM  = ohSum / n, othM = othSum / n;
+    const ordM = ohSum  > 1e-9 ? ordPaySum / (ohSum  * hr) : 1;
+    const otM  = othSum > 1e-9 ? otPaySum  / (othSum * hr) : 0;
+    const PHm  = A.PH + ca;
+    const worked = st.mode === "shift" ? S.phW : 0;
+    const idle   = st.mode === "shift" ? 0 : S.phW;
+    const incW = (ohM * (PHm - ordM) + othM * (PHm - otM)) * hr;
+    const incI = st.emp === "cas"
+      ? -(ohM * ordM + othM * otM) * hr
+      : (ohM * (1.00 - ordM) - othM * otM) * hr;
+    phP = (worked * incW + idle * incI) / cpy;
+    phDet = { worked, idle, incW, incI };
+  }
+
+  /* Allowances outside the ordinary hourly rate:
+     · daily hire only — air-conditioning/refrigeration (cl 23.7) and in
+       charge of plant (cl 23.9) as flat weekly amounts;
+     · per day worked — first aid (cl 23.6(b)) and fares and travel pattern
+       allowance (cl 26.1(a));
+     · per hour worked — multistorey allowance (cl 23.3(e)), flat.
+     Day/hour-based allowances are not payable during annual leave, so they
+     are scaled to (52 − leave weeks) / 52.                                   */
+  const nW      = work.length;
+  const hrsCyc  = nW * st.sLen;
+  const ordCyc  = rows.reduce((s, r) => s + (r.ordHrs || 0), 0);
+  const lvF     = (52 - nes) / 52;
+  const alwFlat = RB.flatWk * cw;
+  const alwFA   = A.FA[st.fa] * nW * lvF;
+  const alwFare = (st.fares ? A.FARES : 0) * nW * lvF;
+  const alwMS   = A.MS[st.ms] * hrsCyc * lvF;
+  const alw     = alwFlat + alwFA + alwFare + alwMS;
+  const alwOte  = alwFlat + alwFA + A.MS[st.ms] * ordCyc * lvF;   // fares (expense) and OT-hour multistorey excluded
+
+  const tc = stot + alP + phP + alw;
+  const ty = tc * cpy;
+
+  const optRows = computeOptRows(days, cw, hr, S, ordHrsPerWk);
+  const optStot = optRows.reduce((s, r) => s + r.pay, 0);
+  const optTc   = optStot + alP + phP + alw;
+  const optTy   = optTc * cpy;
+
+  return { cls, RB, hr, hrEff: hr, minHr: RB.minHr, oh, oth, cap, cw, cpy, S, nes,
+    nS: work.length, nElig: elig.length, woh: (elig.length * oh) / cw, ordHrsPerWk, fte,
+    alMethod, leaveWk, lBase, loadA, loadB, fullWk,
+    stot, alP, phP, phDet, alw, alwFlat, alwFA, alwFare, alwMS, alwOte, tc, ty, optTc, optTy, rows, optRows };
+}
+
+/* ── Salary comparison — common-law set-off headroom ─────────────────────── */
+/* MA000020 contains no annualised wage arrangements clause. A salary can
+   discharge award obligations only through common-law set-off, and the
+   orthodox position requires each pay period to stand on its own.          */
+function updateTFRComp(el, R) {
+  const tfr = st.tfr;
+  if (!tfr || tfr <= 0) { el.innerHTML = ""; return; }
+  el.innerHTML = "";
+
+  const pf = base => {
+    const d = (tfr - base) / base * 100;
+    return { s: (d >= 0 ? "+" : "") + d.toFixed(1) + "%", ok: d >= 0, abs: Math.abs(d).toFixed(1) };
+  };
+  const vs = pf(R.ty), vo = pf(R.optTy);
+  const row = document.createElement("div"); row.className = "tfrrow2";
+  [{ label:"vs standard Award allocation", p:vs }, { label:"vs optimised Award allocation", p:vo }].forEach(x => {
+    const item = document.createElement("div"); item.className = "tfritem";
+    const lbl = document.createElement("label"); lbl.textContent = x.label;
+    const val = document.createElement("div");   val.className = x.p.ok ? "pos" : "neg"; val.textContent = x.p.s;
+    const sub = document.createElement("div");   sub.className = "sub";
+    sub.textContent = x.p.ok ? x.p.abs + "% above Award" : x.p.abs + "% below Award";
+    item.append(lbl, val, sub); row.appendChild(item);
+  });
+  el.appendChild(row);
+
+  const surplus = tfr - R.ty;
+  const olSec = document.createElement("div"); olSec.className = "olsec";
+  const olLbl = document.createElement("div"); olLbl.className = "ollbl";
+  olLbl.textContent = "Common-Law Set-Off — Headroom Analysis (MA000020 has no annualised wage clause)";
+  olSec.appendChild(olLbl);
+
+  if (surplus >= 0) {
+    const otMult = 2.00 + casAdd();
+    const rateOT = R.hr * otMult;
+    const hrsOT  = surplus / rateOT / 52;
+    const olRow  = document.createElement("div"); olRow.className = "olrow";
+    [
+      { label:"Salary buffer above annualised Award entitlement", val:$a(surplus), sub:"per year" },
+      { label:"Indicative headroom at "+(otMult*100).toFixed(0)+"% OT", val:hrsOT.toFixed(1)+"h",
+        sub:"per week · $"+rateOT.toFixed(2)+"/hr — cl 29.4(a)"+(shiftReg()?" / 17.1(i) / 17.2(i)":"") },
+    ].forEach(x => {
+      const item = document.createElement("div"); item.className = "olitem";
+      const lbl  = document.createElement("label"); lbl.textContent = x.label;
+      const val  = document.createElement("div");   val.className  = "olv";  val.textContent = x.val;
+      const sub  = document.createElement("div");   sub.className  = "sub";  sub.textContent = x.sub;
+      item.append(lbl, val, sub); olRow.appendChild(item);
+    });
+    olSec.appendChild(olRow);
+    const note = document.createElement("div"); note.className = "olnote";
+    note.textContent = "MA000020 contains no annualised wage arrangements clause. A salary discharges Award obligations only through properly drafted contractual set-off, and the orthodox position is that the obligation must be satisfied in the pay period in which it arises (James Turner Roofing v Peters; Linkhill v Director, FWBII) — an annual surplus does not of itself cure a periodic shortfall. Headroom shown is annual and indicative only.";
+    olSec.appendChild(note);
+  } else {
+    const warn = document.createElement("div"); warn.className = "olwarn";
+    warn.textContent = "⚠ Salary is " + $a(Math.abs(surplus)) + " below the annualised Award entitlement.";
+    const warnSub = document.createElement("div"); warnSub.className = "olwarnsub";
+    warnSub.textContent = "No set-off drafting can cure a salary that is less than the Award entitlements generated by the roster — an underpayment arises. MA000020 provides no annualised wage mechanism.";
+    olSec.append(warn, warnSub);
+  }
+  el.appendChild(olSec);
+}
+
+/* ── Public holiday clustering — maximum payment test card ───────────────── */
+function renderPHBody(R) {
+  const el = document.getElementById("phtb"); if (!el) return;
+  el.innerHTML = "";
+  const cfg  = PPF[st.pp];
+  const W    = phWorst(st.phState, st.pp);
+  const ppy  = cfg.ppy;
+  const avgP   = R.ty / ppy;                          // averaged Award entitlement per pay period
+  const annPH  = R.phP * R.cpy;                       // smeared annual PH component within R.ty
+  const inc    = W.n * (st.mode !== "shift" ? R.phDet.incI : R.phDet.incW);   // PH increments in the highest penalty rate period (day workers: paid-not-worked)
+  const worstP = avgP - annPH/ppy + inc;              // highest penalty rate period Award entitlement
+  const minSal = worstP * ppy;                        // salary needed to clear every period standalone
+
+  const perLbl = "per "+(st.pp==="mo"?"month":st.pp==="fn"?"fortnight":"week");
+
+  const stateName = (PH_STATES.filter(x => x[0]===st.phState)[0] || PH_STATES[0])[1];
+  const selRow = mkEl("div", { style:{ display:"flex", alignItems:"center", gap:"10px", marginBottom:"8px", flexWrap:"wrap" } });
+  selRow.appendChild(mkEl("div", { class:"tl", text:"State / Territory" }));
+  const sel = mkEl("select", { class:"phsel" });
+  PH_STATES.forEach(x => {
+    const o = mkEl("option", { text:x[1] }); o.value = x[0];
+    if (st.phState === x[0]) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = e => { st.phState = e.target.value; renderPHBody(R); };
+  selRow.appendChild(sel);
+  el.appendChild(selRow);
+
+  el.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"8px" },
+    text:"Pay period: "+cfg.label+" ("+ppy+" periods/yr) — set in Step 1. Scan window "+PH_FROM+"–"+PH_TO+", "+stateName+" public holiday calendar." }));
+
+  const first = W.reps[0];
+  el.appendChild(mkEl("div", { style:{ fontSize:"13px", fontWeight:"600", color:"#991b1b", marginBottom:"6px" },
+    text:"Highest penalty rate period: "+W.n+" public holidays in a single "+cfg.label+" pay period" }));
+  const win = mkEl("div", { class:"phwin" });
+  win.appendChild(mkEl("div", { style:{ fontWeight:"600", marginBottom:"3px" },
+    text: st.pp==="mo" ? phFmtM(first.start) : phFmt(first.start)+" → "+phFmt(first.end) }));
+  first.items.forEach(h => win.appendChild(mkEl("div", { text:phFmt(h.dt)+" — "+h.lbl })));
+  el.appendChild(win);
+  if (W.reps.length > 1) {
+    const others = W.reps.slice(1).map(r => st.pp==="mo" ? phFmtM(r.start)
+      : phFmtM(r.start)+(r.start.getUTCMonth()!==r.end.getUTCMonth()||r.start.getUTCFullYear()!==r.end.getUTCFullYear() ? "–"+phFmtM(r.end) : ""));
+    el.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"8px" }, text:"Also recurs: "+others.join(" · ") }));
+  }
+
+  const ec = phEasterCluster(st.phState, st.pp);
+  if (ec && !(first.items.some(h => h.lbl.indexOf("Good Friday") >= 0))) {
+    el.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"8px" },
+      text:"Recurring Easter–ANZAC cluster: up to "+ec.max+" PHs in one "+cfg.label+" period ("+ec.years.join(", ")+")." }));
+  }
+
+  const sr = mkEl("div", { class:"ocr", style:{ marginTop:"10px", marginBottom:"4px" } });
+  [["Average Award "+perLbl, $a(avgP)],
+   ["Highest penalty rate period — Award", $a(worstP)],
+   ["Uplift vs average", "+"+$a(worstP-avgP)+" ("+((worstP-avgP)/avgP*100).toFixed(1)+"%)"]].forEach(x => {
+    const it = mkEl("div");
+    it.append(mkEl("div",{class:"ocl",text:x[0]}), mkEl("div",{class:"ocv",text:x[1]}));
+    sr.appendChild(it);
+  });
+  el.appendChild(sr);
+
+  const stDiv = mkEl("div", { style:{ marginTop:"10px", paddingTop:"10px", borderTop:"0.5px solid var(--color-border-tertiary)" } });
+  if (st.tfr && st.tfr > 0) {
+    const salP   = st.tfr / ppy;
+    const margin = salP - worstP;
+    const ok     = margin >= 0;
+    const sr2 = mkEl("div", { class:"ocr" });
+    [["Your salary "+perLbl+" (÷ "+ppy+")", $a(salP), null],
+     ["Margin vs highest penalty rate period", (ok?"+":"−")+$a(Math.abs(margin)), ok],
+     ["Min. salary to clear highest period", $a(minSal), null]].forEach(x => {
+      const it = mkEl("div");
+      const vEl = mkEl("div",{class:"ocv",text:x[1]});
+      if (x[2] !== null) vEl.style.color = x[2] ? "#166534" : "#991b1b";
+      it.append(mkEl("div",{class:"ocl",text:x[0]}), vEl);
+      sr2.appendChild(it);
+    });
+    stDiv.appendChild(sr2);
+    stDiv.appendChild(mkEl("div", { style:{ fontSize:"11px", fontWeight:"600", marginTop:"8px",
+      color: ok ? "#166534" : "#991b1b" },
+      text: ok
+        ? "✓ Averaged salary covers the highest penalty rate period on a standalone basis."
+        : "✗ Averaged salary falls "+$a(Math.abs(margin))+" short in the highest penalty rate period. MA000020 has no annualised wage mechanism: above-Award value in other pay periods cannot reliably be set off against this shortfall — the Award obligation must be satisfied in the period it arises." }));
+  } else {
+    stDiv.appendChild(mkEl("div", { class:"td",
+      text:"Enter a proposed annual salary in the panel above to test whether the averaged salary per pay period covers the highest penalty rate period." }));
+    stDiv.appendChild(mkEl("div", { class:"td", style:{ marginTop:"4px" },
+      text:"Minimum annual salary to clear the highest penalty rate period standalone: "+$a(minSal)+"." }));
+  }
+  el.appendChild(stDiv);
+}
+
+/* ── Day-by-day breakdown table builder ──────────────────────────────────── */
+const segFmt = list => list.length
+  ? list.map(s => s.h.toFixed(2) + "h @" + (s.m*100).toFixed(s.m*100 % 1 ? 1 : 0) + "%").join("  +  ")
+  : "—";
+
+function mkDbdSection(R, rows, kind) {
+  const sec = mkEl("div", { class:"dbdsec" });
+  const rl  = " · ordinary hourly rate $"+R.hr.toFixed(4)+"/hr"+(st.emp==="cas"?" (casual loading added to each percentage — cl 12.4–12.6)":"");
+  const sub = kind === "std"
+    ? "Standard (equal) allocation · "+f2(R.oh)+"h ordinary + "+f2(R.oth)+"h overtime per eligible working shift (weekend/ineligible days wholly overtime)"+rl
+    : "Optimised (employer-minimum) allocation · ordinary hours assigned by marginal-cost minimisation across the cycle"+rl;
+  sec.appendChild(mkEl("div", { class:"cs", style:{ marginBottom:"8px" }, text:sub }));
+
+  const dtw = mkEl("div", { class:"dtw" });
+  const tbl = mkEl("table", { class:"dt" });
+  const hrow = mkEl("tr");
+  hrow.append(mkEl("th", { class:"l", text:"Day", style:{ minWidth:"78px" } }), mkEl("th", { class:"l", text:"Shift" }));
+  [["Ordinary hours — cl 16/17","h"],["Overtime & weekend — cl 29/30","o"]].forEach(c => {
+    const th = mkEl("th", { class:c[1], text:c[0] }); th.style.textAlign = "left"; hrow.appendChild(th);
+  });
+  hrow.appendChild(mkEl("th", { class:"p", text:"Day pay" }));
+  const thead2 = mkEl("thead"); thead2.appendChild(hrow); tbl.appendChild(thead2);
+
+  const civ = shiftReg() === "civ";
+  let ordTot = 0, otTot = 0, payTot = 0;
+  const tbody = mkEl("tbody");
+  rows.forEach((r, i) => {
+    const sat = r.dow===5, sun = r.dow===6, off = r.s==="O";
+    const tr = mkEl("tr", { class: off?"off": (sat||sun)?"we":"" });
+    const td1 = mkEl("td", { class:"l", style:{ display:"flex", alignItems:"center", gap:"5px", padding:"6px 10px" } });
+    const tl  = mkTile(r.s, DOW[r.dow], 24); tl.style.flexShrink = "0";
+    td1.append(tl, mkEl("span", { text:DOW[r.dow]+" "+(i+1), style:{ fontFamily:"var(--font-mono)", fontSize:"10px" } }));
+    const td2 = mkEl("td", { class:"l" });
+    if ((sat||sun) && !off) td2.appendChild(mkEl("span",{class:"wbd",text: civ ? (sat?"Sat 150% ord":"Sun 200%") : (sat?"Sat OT rates":"Sun 200%")}));
+    else td2.textContent = SF[r.s];
+    tr.append(td1, td2);
+    tr.append(
+      mkEl("td", { class:"l", style:{ fontFamily:"var(--font-mono)", fontSize:"10px", textAlign:"left" }, text: off ? "—" : segFmt(r.segs.filter(s => !s.ot)) }),
+      mkEl("td", { class:"l", style:{ fontFamily:"var(--font-mono)", fontSize:"10px", textAlign:"left" }, text: off ? "—" : segFmt(r.segs.filter(s => s.ot)) }),
+      mkEl("td", { style:{ fontWeight: off?"400":"600" }, text: off?"—":$a(r.pay) }));
+    if (!off) { ordTot += r.ordHrs; otTot += r.otHrs; payTot += r.pay; }
+    tbody.appendChild(tr);
+  });
+
+  const ft = mkEl("tr", { class:"ft" });
+  const ftlbl = mkEl("td", { class:"l", text:"Cycle totals" }); ftlbl.colSpan = 2; ft.appendChild(ftlbl);
+  [ordTot.toFixed(2)+"h ordinary", otTot.toFixed(2)+"h overtime/weekend"].forEach(x => {
+    const td = mkEl("td", { class:"l", text:x });
+    td.style.cssText = "font-family:var(--font-mono);font-weight:600;text-align:left;"; ft.appendChild(td);
+  });
+  ft.appendChild(mkEl("td", { class:"hvcol", text:$a(payTot), style:{ fontFamily:"var(--font-mono)", fontWeight:"600", color:ACC } }));
+  tbody.appendChild(ft);
+  tbl.appendChild(tbody); dtw.appendChild(tbl); sec.appendChild(dtw);
+  return sec;
+}
+
+/* ── DOM helpers ─────────────────────────────────────────────────────────── */
+function mkEl(tag, props = {}) {
+  const el = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => {
+    if (k === "style") { Object.assign(el.style, v); }
+    else if (k === "class") { el.className = v; }
+    else if (k === "text")  { el.textContent = v; }
+    else { el[k] = v; }
+  });
+  return el;
+}
+
+function mkTile(s, dow, sz, onClick) {
+  const d = mkEl("div", { class:"tile", style:{ width:sz+"px", height:sz+"px", background:SC[s], cursor: onClick ? "pointer" : "default" } });
+  d.append(
+    mkEl("span", { text:dow,   style:{ fontSize:"8px",  color:TC[s], lineHeight:"1" } }),
+    mkEl("span", { text:SL[s], style:{ fontSize:"8px",  color:TC[s], lineHeight:"1", fontWeight:"600" } })
+  );
+  if (onClick) d.onclick = onClick;
+  return d;
+}
+
+function mkTog(sk) {
+  const on = st[sk];
+  const b  = mkEl("button", { class:"tog", style:{ background: on ? ACC : "#94a3b8" } });
+  b.appendChild(mkEl("span", { class:"tth", style:{ left: on ? "20px" : "3px" } }));
+  b.onclick = () => { st[sk] = !st[sk]; render(); };
+  return b;
+}
+
+function mkTogRow(lbl, desc, sk) {
+  const row = mkEl("div", { class:"tr" });
+  const L   = mkEl("div");
+  L.append(mkEl("div", { class:"tl", text:lbl }), mkEl("div", { class:"td", text:desc }));
+  row.append(L, mkTog(sk));
+  return row;
+}
+
+function mkSelect(opts, cur, onch, extra) {
+  const sel = mkEl("select", { class:"phsel" });
+  opts.forEach(o => {
+    const op = mkEl("option", { text:o[1] }); op.value = o[0];
+    if (String(cur) === String(o[0])) op.selected = true;
+    sel.appendChild(op);
+  });
+  sel.onchange = onch;
+  if (extra) Object.assign(sel.style, extra);
+  return sel;
+}
+
+/* ── Step indicator ──────────────────────────────────────────────────────── */
+function renderPips() {
+  const el = document.getElementById("sp"); el.innerHTML = "";
+  [["Your Role",1],["Your Roster",2],["Entitlements",3]].forEach(([l, n]) => {
+    const b = mkEl("button", { class:"pip" + (st.step===n?" a": st.step>n?" d":"") });
+    const c = mkEl("span",   { class:"pc",  text: st.step>n ? "✓" : n });
+    b.append(c, document.createTextNode(l));
+    if (st.step > n) b.onclick = () => { st.step = n; render(); };
+    el.appendChild(b);
+  });
+}
+
+/* ── Roster status assessment card ───────────────────────────────────────── */
+function renderStatus(R, el) {
+  const S = R.S, reg = S.reg;
+  const oc = mkEl("div", { class:"ocard ovr" });
+  oc.appendChild(mkEl("div", { class:"oct ovr", text:"Roster status assessment — MA000020 derived statuses" }));
+  const cr = mkEl("div", { class:"ocr" });
+  const ca = casAdd(), pc = m => ((m + ca) * 100).toFixed(0) + "%";
+  const items = [{
+    lbl:"Worker mode & sector (Step 1)",
+    val:(reg === "civ" ? "Shiftworker — civil construction (cl 17.2)" : reg === "gen" ? "Shiftworker — cl 17.1" : "Day worker (cl 16)") + " · " + A.SECT[st.sector].label,
+    sub: reg === "civ" ? "Afternoon/night "+pc(1.15)+" · Sat "+pc(1.5)+" · Sun "+pc(2)+" · all OT "+pc(2)+" (cl 17.2(i)) · PH "+pc(2.5)
+       : reg === "gen" ? "Morning/early aft "+pc(1.25)+" · aft/night/early morning "+pc(1.5)+" · OT beyond shift hours "+pc(2)+" (cl 17.1(i)) · weekend at weekend OT rates (cl 17.1(h)) · PH "+pc(2.5)
+       : "Ordinary hours Mon–Fri 7.00 am–6.00 pm, max 8/day (cl 16.1–16.2) · OT "+pc(1.5)+" first 2h / "+pc(2)+" (cl 29.4(a)) · Sat "+pc(1.5)+"/"+pc(2)+" · Sun "+pc(2)+" · PH "+pc(2.5) }];
+  if (reg === "gen") {
+    const any = S.weeks.length > 0;
+    items.push({ lbl:"Five-shift test (cl 17.1(b)/(d))",
+      val: !any ? "No shiftwork Mon–Fri"
+         : S.weeks.every(w => w.ok) ? "All weeks qualify — shift rates"
+         : S.weeks.every(w => !w.ok) ? "Broken shifts — 150% first 2h / 200%"
+         : "Mixed — broken weeks priced at 150%/200%",
+      sub: !any ? "—" : (st.nsOvr !== null ? "Manual override · " : "")
+         + S.weeks.map(w => "wk from "+DOW[0]+" #"+(Math.floor(w.mon/7)+1)+": "+w.nShift+" shift"+(w.nShift===1?"":"s")+" ("+f1(w.hrs)+"h)"+(w.ok?" ✓":" ✗")).join(" · ")
+         + " — needs 5 continuous shifts Mon–Fri and ≥ 38 ordinary hours" });
+  }
+  if (reg === "civ") {
+    items.push({ lbl:"Night shift status (cl 17.2(n))",
+      val:S.nN === 0 ? "No night shifts" : S.permN ? "Permanent night shift — 130%" : "Rotating night shift — 115%",
+      sub:S.nN === 0 ? "—" : st.pnOvr !== null ? "Manual override"
+        : S.permN ? "cl 17.2(n)"+(S.pnLimb||"")+" satisfied · off-nights "+(S.offNightFrac*100).toFixed(0)+"% · longest night block "+S.nightBlock+"d"
+        : "Off-nights "+(S.offNightFrac*100).toFixed(0)+"% (≥ 33.3%) · longest night block "+S.nightBlock+"d (≤ 28d)" });
+    const anyRuns = S.nsRuns.length > 0;
+    items.push({ lbl:"Five successive shifts (cl 17.2(m))",
+      val:!anyRuns ? (S.permN ? "n/a — permanent night (130%)" : "No afternoon/night shifts")
+         : S.nsRuns.every(r => r.ok) ? "All runs qualify — 115%"
+         : S.nsRuns.every(r => !r.ok) ? "Runs fail — 150% ordinary"
+         : "Mixed — failing runs at 150%",
+      sub:!anyRuns ? "—" : (st.nsOvr !== null ? "Manual override · " : "")
+         + S.nsRuns.map(r => r.len+" shift"+(r.len>1?"s":"")+(r.ok?" ✓":" ✗")).join(" · ")
+         + " — needs ≥ 5 successive afternoons or nights" });
+  }
+  items.push({ lbl:"Annual leave (NES; cl 31.1(b))",
+    val:st.emp==="cas" ? "n/a — casual" : R.nes+" weeks",
+    sub:st.emp==="cas" ? "cl 12.1"
+      : (st.swOvr !== null ? "Manual override · " : "")
+        + (S.sw ? "Continuous shiftworker — 5th week" : "Not a continuous shiftworker")
+        + " · Sat/Sun shifts per cycle: "+S.satShifts+"/"+S.sunShifts+" · expected PHs on rostered days/yr: "+S.phW.toFixed(1) });
+  items.forEach(x => {
+    const it = mkEl("div", { class:"ocri ok", style:{ color:"var(--color-text-primary)" } });
+    it.append(mkEl("div", { class:"ocl", text:x.lbl }),
+              mkEl("div", { class:"ocv", text:x.val, style:{ fontSize:"12px" } }),
+              mkEl("div", { class:"ocb", text:x.sub }));
+    cr.appendChild(it);
+  });
+  oc.appendChild(cr);
+
+  oc.appendChild(mkEl("div", { class:"ocn",
+    text:"Statuses derived from the painted roster. cl 17.1 (general building, residential, metal & engineering construction): shift rates apply only where the employee is employed continuously for 5 shifts Monday to Friday; less than 38 ordinary hours over 5 consecutive shifts is a broken shift, paid 150% for the first 2 hours and 200% thereafter — tested per calendar week. cl 17.2 (civil construction): afternoon/night shifts not continuing for at least 5 successive afternoons or nights are paid 150% (runs: day shifts break, off days do not, the pattern wraps); permanent night (130%) tests the three cl 17.2(n) limbs. The continuous shiftworker suggestion (cl 2, 31.1(b) — consecutive shifts throughout 24 hours of at least 6 consecutive days, regularly rostered) is drawn from weekend afternoon/night work and must be confirmed against the operation." }));
+
+  const orow = mkEl("div", { class:"ovrow", style:{ flexWrap:"wrap" } });
+  const wrap = (label, sel) => { const w = mkEl("div", { style:{ display:"flex", alignItems:"center", gap:"8px" } }); w.append(mkEl("span", { text:label }), sel); return w; };
+  const tri  = v => v === null ? "null" : String(v);
+  const from = v => v === "null" ? null : v === "true";
+  if (reg === "civ") {
+    orow.appendChild(wrap("Permanent night:", mkSelect([["null","Auto (derived)"],["true","Permanent night"],["false","Not permanent"]],
+      tri(st.pnOvr), e => { st.pnOvr = from(e.target.value); render(); })));
+  }
+  if (reg) {
+    orow.appendChild(wrap(reg === "civ" ? "Five successive:" : "Five-shift test:", mkSelect(
+      reg === "civ" ? [["null","Auto (derived)"],["true","All qualify (115%)"],["false","All fail (150%)"]]
+                    : [["null","Auto (derived)"],["true","All qualify (shift rates)"],["false","All broken (150/200%)"]],
+      tri(st.nsOvr), e => { st.nsOvr = from(e.target.value); render(); })));
+  }
+  orow.appendChild(wrap("Continuous shiftworker:", mkSelect([["null","Auto (suggested)"],["true","Yes (5 wks)"],["false","No (4 wks)"]],
+    tri(st.swOvr), e => { st.swOvr = from(e.target.value); render(); })));
+  oc.appendChild(orow);
+  el.appendChild(oc);
+}
+
+/* ── Step 1 — Role & allowances ──────────────────────────────────────────── */
+function renderS1() {
+  const el = document.getElementById("s1"); el.innerHTML = "";
+
+  // Classification
+  const c1 = mkEl("div", { class:"cd" });
+  c1.append(mkEl("div", { class:"ch", text:"Award classification — CW/ECW (cl 19.1, Schedule A)" }),
+            mkEl("div", { class:"cs", text:"Select the level that best matches the role. Rates shown are the cl 19.1(a) minimum hourly rates; the ordinary hourly rate adds the industry allowance and any all-purpose allowances (cl 2, 19.3). Apprentices, trainees, lift industry, forepersons/supervisors and carpenter-divers are outside this calculator's scope." }));
+  A.CLS.forEach(c => {
+    const b  = mkEl("button", { class:"cb" + (st.cid===c.id?" s":"") });
+    const L  = mkEl("span");
+    L.append(mkEl("span", { class:"cn", text:c.label }), mkEl("span", { class:"csb", text:"— " + c.sub }));
+    b.append(L, mkEl("span", { class:"cr", text:"$"+(c.wk/A.ORD).toFixed(2)+"/hr" }));
+    b.onclick = () => { st.cid = c.id; render(); }; c1.appendChild(b);
+  });
+  if (st.cid === "l9" && st.sector !== "ecw") {
+    c1.appendChild(mkEl("div", { class:"casnote", text:"⚠ Level 9 is an ECW (metal and engineering construction sector) classification only — select that sector below, or a CW level." }));
+  }
+  el.appendChild(c1);
+
+  // Sector & worker mode
+  const cm = mkEl("div", { class:"cd" });
+  cm.append(mkEl("div", { class:"ch", text:"Sector & worker mode" }),
+            mkEl("div", { class:"cs", text:"The sector fixes the industry allowance (cl 22 — all purposes) and, for shiftworkers, which shiftwork regime applies: cl 17.2 for civil construction, cl 17.1 for every other sector." }));
+  const sBg = mkEl("div", { class:"empbg", style:{ marginBottom:"10px", flexWrap:"wrap" } });
+  Object.entries(A.SECT).forEach(([k, v]) => {
+    const b = mkEl("button", { class:"empb" + (st.sector===k?" s":""), text:v.label });
+    b.onclick = () => { st.sector = k; st.pnOvr = st.nsOvr = st.swOvr = null; render(); };
+    sBg.appendChild(b);
+  });
+  cm.appendChild(sBg);
+  cm.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"10px" },
+    text:"Industry allowance — cl "+A.SECT[st.sector].cl+": $"+A.SECT[st.sector].ind.toFixed(2)+"/week, all purposes (cl 22.3)."+(st.sector==="res" ? " Residential: single or dual occupancy residential building that is not multistorey (cl 22.2(b))." : "") }));
+  const mBg = mkEl("div", { class:"empbg", style:{ marginBottom:"8px" } });
+  [["day","Day worker"],["shift","Shiftworker"]].forEach(x => {
+    const b = mkEl("button", { class:"empb" + (st.mode===x[0]?" s":""), text:x[1] });
+    b.onclick = () => { st.mode = x[0]; st.pnOvr = st.nsOvr = st.swOvr = null; render(); };
+    mBg.appendChild(b);
+  });
+  cm.appendChild(mBg);
+  const reg = shiftReg();
+  cm.appendChild(mkEl("div", { class:"cs", text:
+      !reg ? "Day workers (cl 16): ordinary hours Monday–Friday between 7.00 am and 6.00 pm (start may move to 6.00–8.00 am, cl 16.11(a)), 8 hours a day with 0.4 hour of each day accruing towards an RDO (cl 16.2). Work beyond 8 hours is overtime; all Saturday and Sunday work is paid at weekend rates (cl 30.1)."
+    : reg === "civ" ? "Civil construction shiftwork (cl 17.2): day shift starts 6.00–10.00 am, afternoon 10.00 am–8.00 pm, night 8.00 pm–6.00 am. Shifts of up to 8 hours averaging 38 per week over 2–4 weeks; afternoon/night 115%, permanent night 130%, fewer than 5 successive afternoons/nights 150%, Saturday 150%, Sunday 200%; all overtime 200%. Paint D / A / N shifts in Step 2."
+    : "cl 17.1 shiftwork: morning (4.30–6.00 am start) and early afternoon (11.00 am–1.00 pm) shifts 125%; afternoon (1.00–3.00 pm), night (3.00–11.00 pm) and early morning (11.00 pm–4.30 am) shifts 150% — provided the employee works 5 continuous shifts Monday to Friday; broken shifts 150% / 200%. Weekend work is paid at weekend overtime rates and hours beyond the shift at 200%. Paint D / Morn / Aft / Night tiles in Step 2." }));
+  el.appendChild(cm);
+
+  // Allowances
+  const c2 = mkEl("div", { class:"cd" });
+  c2.append(mkEl("div", { class:"ch", text:"Allowances" }),
+            mkEl("div", { class:"cs", text:"Industry, tool, underground and electrician's licence allowances apply for all purposes (Schedule B). For weekly hire employees the air-conditioning/refrigeration and in-charge-of-plant allowances are also built into the hourly rate (cl 19.3(b)); for daily hire they are paid as flat weekly amounts. First aid, multistorey and fares allowances are flat and attract no penalty. Out of scope: special rates (cl 23.10), meal, living-away and travel-time payments, inclement weather, laser safety officer, crane capacity, carpenter-diver." }));
+  const selRow = (lbl, desc, sel) => {
+    const row = mkEl("div", { class:"tr" });
+    const L = mkEl("div");
+    L.append(mkEl("div", { class:"tl", text:lbl }), mkEl("div", { class:"td", text:desc }));
+    row.append(L, sel); return row;
+  };
+  const cls = A.CLS.find(c => c.id === st.cid) || A.CLS[5];
+  c2.appendChild(selRow("Leading hand — cl 19.2",
+    "% of the weekly rate by persons in charge: 1 (2.4%) · 2–5 (5.3%) · 6–10 (6.7%) · >10 (9.0%) — applied to the employee's own rate ($"+(A.LH[st.lh]*cls.wk).toFixed(2)+"/wk at the selection).",
+    mkSelect([[0,"None"],[1,"1 person"],[2,"2–5"],[3,"6–10"],[4,">10"]], st.lh, e => { st.lh = +e.target.value; render(); })));
+  c2.appendChild(selRow("Tool allowance — cl 21.1(a) (all purposes)",
+    A.TOOL[st.tool].amt ? "$"+A.TOOL[st.tool].amt.toFixed(2)+"/week · expense-related" : "Tradesperson providing standard tools of trade — select the trade.",
+    mkSelect(A.TOOL.map((t, i) => [i, t.amt ? "$"+t.amt.toFixed(2)+" — "+t.lbl : t.lbl]), st.tool, e => { st.tool = +e.target.value; render(); }, { maxWidth:"220px" })));
+  c2.appendChild(mkTogRow("Underground allowance — cl 23.2(a) (all purposes)",
+    "Required to work underground (not Operator classifications) — $"+A.UG.toFixed(2)+"/week. The cl 23.2(b) per-day rate for ≤ 4 days in a week is not modelled.", "ug"));
+  c2.appendChild(mkTogRow("Electrician's licence allowance — cl 23.8 (all purposes)",
+    "Electrical tradesperson holding an appropriate licence — $"+A.ELEC.toFixed(2)+"/week.", "elec"));
+  c2.appendChild(mkTogRow("Air-conditioning / refrigeration — cl 23.7",
+    "Air-conditioning tradesperson or refrigeration mechanic on site — $"+A.AC.toFixed(2)+"/week.", "ac"));
+  c2.appendChild(mkTogRow("In charge of plant — cl 23.9",
+    "Employee in charge of plant (cl 2 definition) — $"+A.ICP.toFixed(2)+"/week.", "icp"));
+  c2.appendChild(selRow("Multistorey allowance — cl 23.3(e)",
+    "Per hour worked on a building of 5+ storey levels, by the highest floor level reached (flat, no penalty)."+(st.ms ? " $"+A.MS[st.ms].toFixed(2)+"/hr." : ""),
+    mkSelect(A.MSL.map((l, i) => [i, i ? l+" ($"+A.MS[i].toFixed(2)+")" : l]), st.ms, e => { st.ms = +e.target.value; render(); })));
+  c2.appendChild(selRow("First aid allowance — cl 23.6(b)",
+    "Appointed first aider — minimum qualification $"+A.FA[1].toFixed(2)+"/day · higher certificate $"+A.FA[2].toFixed(2)+"/day.",
+    mkSelect([[0,"None"],[1,"Minimum"],[2,"Higher"]], st.fa, e => { st.fa = +e.target.value; render(); })));
+  c2.appendChild(mkTogRow("Fares and travel pattern allowance — cl 26.1",
+    "$"+A.FARES.toFixed(2)+" per day worked starting and finishing on a construction site — not payable where the employer provides free transport or a fully maintained vehicle (cl 26.1(b)). Expense-related; excluded from OTE.", "fares"));
+  el.appendChild(c2);
+
+  // Employment details
+  const c3 = mkEl("div", { class:"cd" });
+  c3.append(mkEl("div",{class:"ch",text:"Employment details"}),
+            mkEl("div",{class:"cs",text:"Configure employment type, pay period and public holiday exposure."}));
+  const empRow = mkEl("div", { class:"tr" });
+  const empL   = mkEl("div"); empL.append(mkEl("div",{class:"tl",text:"Employment type (cl 8)"}));
+  const empBg = mkEl("div", { class:"empbg", style:{ flexWrap:"wrap", justifyContent:"flex-end" } });
+  [["wk","Weekly hire"],["dh","Daily hire"],["pt","Part-time"],["cas","Casual"]].forEach(x => {
+    const b = mkEl("button", { class:"empb" + (st.emp===x[0]?" s":""), text:x[1] });
+    b.onclick = () => { st.emp = x[0]; if (x[0] !== "pt") st.ptHrs = null; render(); };
+    empBg.appendChild(b);
+  });
+  empRow.append(empL, empBg);
+  c3.appendChild(empRow);
+
+  if (st.emp === "pt") {
+    const ptDiv  = mkEl("div", { class:"ptinp" });
+    const hField = mkEl("div", { class:"ptfield" });
+    const hLbl   = mkEl("label"); hLbl.textContent = "Ordinary hours / week";
+    const hInp   = mkEl("input");
+    hInp.type="number"; hInp.min=0.5; hInp.max=37.5; hInp.step=0.5;
+    hInp.placeholder="e.g. 24"; if (st.ptHrs) hInp.value = st.ptHrs;
+    const fField = mkEl("div", { class:"ptfield" });
+    const fLbl   = mkEl("label"); fLbl.textContent = "FTE  (÷ 38)";
+    const fInp   = mkEl("input");
+    fInp.type="number"; fInp.min=0.01; fInp.max=0.99; fInp.step=0.01;
+    fInp.placeholder="e.g. 0.63"; if (st.ptHrs) fInp.value = (st.ptHrs / A.ORD).toFixed(2);
+    hInp.oninput = e => {
+      const v = parseFloat(e.target.value);
+      if (v > 0 && v <= 37.5) { st.ptHrs = v; fInp.value = (v / A.ORD).toFixed(2); }
+      else if (!e.target.value) { st.ptHrs = null; fInp.value = ""; }
+    };
+    fInp.oninput = e => {
+      const v = parseFloat(e.target.value);
+      if (v > 0 && v < 1) { st.ptHrs = Math.round(v * A.ORD * 2) / 2; hInp.value = st.ptHrs; }
+      else if (!e.target.value) { st.ptHrs = null; hInp.value = ""; }
+    };
+    hField.append(hLbl, hInp); fField.append(fLbl, fInp);
+    ptDiv.append(hField, fField); c3.appendChild(ptDiv);
+  }
+  const empNote = {
+    dh:  "Daily hire (cl 9): tradesperson or labourer on one day's notice. The hourly rate carries the cl 19.3(a) follow-the-job loading — (minimum weekly rate + industry + tool + underground) × 52/50.4, rounded to the cent, ÷ 38 — compensating for 8 days' unemployment between jobs. Leading hand amounts are loaded the same way (cl 19.2(b)).",
+    pt:  "Part-time (cl 11): fewer than 38 ordinary hours a week on agreed, predictable days; daily ordinary hours may not exceed 8 (cl 16.9(a)). Hours beyond the agreed pattern are overtime — the uniform allocation approximates this.",
+    cas: "Casual (cl 12): 25% loading on ordinary hours (cl 12.4), added to penalty percentages — 150% → 175%, 200% → 225% (cl 12.5), public holidays 275% (cl 12.6); the same additive method is applied to shift loadings. Minimum 4 hours per engagement (cl 12.3) is not modelled. No annual leave; public holidays paid only if worked.",
+  }[st.emp];
+  if (empNote) c3.appendChild(mkEl("div", { class:"casnote", text:empNote }));
+
+  const ppRow = mkEl("div", { class:"tr" });
+  const ppL   = mkEl("div");
+  ppL.append(mkEl("div",{class:"tl",text:"Pay period"}),
+             mkEl("div",{class:"td",text:"Used by the public holiday clustering test — set to match actual practice (cl 20)."}));
+  const ppBg = mkEl("div", { class:"empbg" });
+  [["wk","Weekly"],["fn","Fortnightly"],["mo","Monthly"]].forEach(x => {
+    const b = mkEl("button", { class:"empb" + (st.pp===x[0]?" s":""), text:x[1] });
+    b.onclick = () => { st.pp = x[0]; render(); };
+    ppBg.appendChild(b);
+  });
+  ppRow.append(ppL, ppBg);
+  c3.appendChild(ppRow);
+
+  const wphRow = mkEl("div", { class:"tr" });
+  const wphL   = mkEl("div");
+  wphL.append(mkEl("div",{class:"tl",text:"Public holidays per year"}),
+              mkEl("div",{class:"td",text:"Adjust to the location where work is performed (VIC statewide: 13; NSW/QLD: 11; WA: 11–12)."}));
+  const wphInp = mkEl("input");
+  wphInp.type="number"; wphInp.min=0; wphInp.max=20; wphInp.step=1; wphInp.value=st.wph;
+  wphInp.style.cssText = "width:52px;font-family:var(--font-mono);font-size:12px;text-align:center;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:5px;";
+  wphInp.onchange = e => { const v = parseInt(e.target.value); if (v >= 0 && v <= 20) { st.wph = v; render(); } };
+  wphRow.append(wphL, wphInp);
+  c3.appendChild(wphRow);
+  el.appendChild(c3);
+
+  const nav = mkEl("div", { class:"nav" });
+  const nx  = mkEl("button", { class:"bp", text:"Next: enter your roster →" });
+  nx.onclick = () => { st.step = 2; render(); };
+  nav.appendChild(nx); el.appendChild(nav);
+}
+
+/* ── Step 2 — Roster ─────────────────────────────────────────────────────── */
+function renderS2() {
+  const el = document.getElementById("s2"); el.innerHTML = "";
+  const R  = compute();
+  const reg = shiftReg();
+
+  const c1 = mkEl("div", { class:"cd" });
+  c1.append(mkEl("div",{class:"ch",text:"Select your roster"}), mkEl("div",{class:"cs",text:"Choose the pattern that matches how the role works. Cycles must be whole weeks. Selecting a template also sets its usual shift length. Day-worker mode reads every working tile as day work; shift tiles are priced in shiftworker mode."}));
+  const tg = mkEl("div", { class:"tg" });
+  TMPLS.forEach(t => {
+    const b = mkEl("button", { class:"tb" + (st.tid===t.id?" s":""), text:t.label });
+    b.onclick = () => { st.tid = t.id; if (t.id !== "custom") { st.cpat = null; if (t.len) st.sLen = t.len; } render(); };
+    tg.appendChild(b);
+  });
+  c1.appendChild(tg);
+
+  if (st.tid === "custom") {
+    const order = !reg ? ["O","D"] : reg === "civ" ? ["O","D","A","N"] : ["O","D","M","A","N"];
+    const div = mkEl("div", { style:{ paddingTop:"10px", borderTop:"0.5px solid var(--color-border-tertiary)" } });
+    const row = mkEl("div", { style:{ display:"flex", alignItems:"center", gap:"14px", marginBottom:"10px", flexWrap:"wrap" } });
+    const cws = mkSelect([...Array(16)].map((_, i) => [i+1, (i+1)+" week"+(i?"s":"")]), st.cwk,
+      e => { st.cwk = +e.target.value; st.cpat = Array(st.cwk*7).fill("O"); render(); });
+    row.append(mkEl("div",{text:"Cycle:",style:{fontSize:"11px",color:"var(--color-text-secondary)"}}), cws,
+               mkEl("div",{text:"Tap: "+order.map(s => SL[s]).join(" → "),style:{fontSize:"10px",color:"var(--color-text-secondary)"}}));
+    const grid = mkEl("div",{ style:{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:"3px" } });
+    const pat  = st.cpat || Array(st.cwk*7).fill("O");
+    pat.forEach((s2, i) => {
+      const shown = getDays()[i] ? getDays()[i].s : s2;
+      grid.appendChild(mkTile(shown, DOW[(st.sdow+i)%7], 40, () => {
+        const u = [...(st.cpat || Array(st.cwk*7).fill("O"))];
+        const cur = order.indexOf(u[i]) >= 0 ? u[i] : "D";
+        u[i] = order[(order.indexOf(cur)+1)%order.length]; st.cpat = u; render();
+      }));
+    });
+    div.append(row, grid); c1.appendChild(div);
+  }
+  el.appendChild(c1);
+
+  const c2 = mkEl("div", { class:"cd" });
+  c2.appendChild(mkEl("div",{class:"ch",text:"Roster details",style:{marginBottom:"12px"}}));
+  c2.appendChild(mkEl("div",{text:"First day of cycle",style:{fontSize:"11px",color:"var(--color-text-secondary)",marginBottom:"6px"}}));
+  const dg = mkEl("div", { class:"dg" });
+  DOW.forEach((d, i) => {
+    const b = mkEl("button", { class:"db" + (st.sdow===i?" s":""), text:d });
+    b.onclick = () => { st.sdow = i; render(); }; dg.appendChild(b);
+  });
+  c2.appendChild(dg);
+  c2.appendChild(mkEl("div",{text:"Shift length (hours, paid time)",style:{fontSize:"11px",color:"var(--color-text-secondary)",marginBottom:"6px",marginTop:"10px"}}));
+  const lb = mkEl("div", { class:"lb" });
+  [7.6,8,10,12].forEach(n => {
+    const b = mkEl("button", { class: st.sLen===n?"s":"", text:n+"hr" });
+    b.onclick = () => { st.sLen = n; render(); }; lb.appendChild(b);
+  });
+  const li = mkEl("input");
+  li.type="number"; li.value=f2(st.sLen); li.min=4; li.max=24; li.step=0.1;
+  li.onchange = e => { st.sLen = Math.max(4, Math.min(24, Math.round(+e.target.value * 10) / 10)); render(); };
+  lb.appendChild(li); c2.appendChild(lb);
+  if (R && st.sLen > A.DCAP + 1e-9) {
+    c2.appendChild(mkEl("div", { class:"casnote", style:{ marginTop:"10px" },
+      text:"Ordinary hours are capped at 8 a day (cl 16.2, 16.8, 17.1(e), 17.2(c)(ii)) — the remaining "+f2(st.sLen - Math.min(st.sLen, R.oh))+"h of each eligible shift is overtime." }));
+  }
+  if (R && R.woh < R.ordHrsPerWk - 1e-6) {
+    c2.appendChild(mkEl("div", { class:"casnote", style:{ marginTop:"10px" },
+      text:"This roster carries only "+f2(R.woh)+" ordinary hours a week on days ordinary hours may be worked ("+(reg==="civ" ? "8-hour daily ceiling" : "Monday–Friday, 8-hour daily ceiling")+") — below the "+f2(R.ordHrsPerWk)+"h contracted average. All other worked time is overtime or weekend work; annual leave is still priced on "+f2(R.ordHrsPerWk)+" ordinary hours." }));
+  }
+  if (R && reg !== "civ" && getDays().some(d => d.s !== "O" && d.dow >= 5)) {
+    c2.appendChild(mkEl("div", { class:"casnote", style:{ marginTop:"10px" },
+      text:"Weekend days are priced wholly at weekend rates: Saturday 150% for the first 2 hours and 200% thereafter (cl 30.1(a); after-noon Saturday work at 200% under cl 30.1(b) is not time-modelled — the calculator assumes a morning start), Sunday 200% (cl 30.1(d))"+(reg==="gen" ? " — cl 17.1(h) applies the weekend overtime rates to shiftworkers." : ".") }));
+  }
+  el.appendChild(c2);
+
+  if (R) {
+    const pv = mkEl("div", { class:"pv" });
+    getDays().forEach(d => pv.appendChild(mkTile(d.s, DOW[d.dow], 34)));
+    const ps = mkEl("div", { class:"ps" });
+    [["Working shifts",R.nS],["Cycle",f1(R.cw)+" wks"],["Ord hrs/eligible shift",f2(R.oh)+"h"],["OT/eligible shift",f2(R.oth)+"h"],["Avg ord hrs/wk",f2(R.woh)+"h"]].forEach(x => {
+      const p = mkEl("div", { class:"pst" });
+      p.append(mkEl("label",{text:x[0]}), mkEl("span",{text:x[1]})); ps.appendChild(p);
+    });
+    pv.appendChild(ps); el.appendChild(pv);
+    renderStatus(R, el);
+  }
+
+  const nav = mkEl("div", { class:"nav" });
+  const bk  = mkEl("button", { class:"bs", text:"← Back" }); bk.onclick = () => { st.step = 1; render(); };
+  const nx  = mkEl("button", { class:"bp", text:"Calculate entitlements →" }); nx.disabled = !R;
+  nx.onclick = () => { st.step = 3; render(); };
+  nav.append(bk, nx); el.appendChild(nav);
+}
+
+/* ── Step 3 — Results ────────────────────────────────────────────────────── */
+function renderS3() {
+  const el = document.getElementById("s3"); el.innerHTML = "";
+  const R  = compute(); if (!R) return;
+  const S  = R.S, RB = R.RB, reg = S.reg;
+  const empName = { wk:"Weekly hire", dh:"Daily hire", pt:"Part-time "+f2(R.ordHrsPerWk)+"h/wk ("+f2(R.fte)+" FTE)", cas:"Casual (25% additive)" }[st.emp];
+  const statusLabel = (reg === "civ" ? "Civil shiftwork" : reg === "gen" ? "Shiftwork (cl 17.1)" : "Day worker")
+    + (reg === "civ" && S.nN > 0 ? (S.permN ? " · permanent night" : " · rotating night") : "");
+
+  /* hero */
+  const hero = mkEl("div", { class:"hero" });
+  hero.append(
+    mkEl("div", { class:"he",  text:"Estimated Annual Award Entitlement · standard (equal hours) allocation" }),
+    mkEl("div", { class:"hv",  text:$a(R.ty) }),
+    mkEl("div", { class:"hd",  text:R.cls.label+" · "+A.SECT[st.sector].label+" · "+R.nS+" shifts / "+f1(R.cw)+"-week cycle · "+statusLabel+" · "+empName })
+  );
+  const hst = mkEl("div", { class:"hst" });
+  [["Per cycle", $a(R.tc)],
+   ["Ordinary hourly rate", "$"+f2(R.hr)+"/hr"+(st.emp==="cas"?" (+25% additive)":"")],
+   ["Ord hrs/eligible shift", f2(R.oh)+"h"],
+   ["OT/eligible shift", f2(R.oth)+"h"],
+   ["Annual leave", st.emp==="cas" ? "n/a (casual)" : R.nes+" weeks"]].forEach(x => {
+    const d = mkEl("div"); d.append(mkEl("label",{text:x[0]}), mkEl("span",{text:x[1]})); hst.appendChild(d);
+  });
+  hero.appendChild(hst);
+
+  const saving    = R.ty - R.optTy;
+  const savingPct = (saving / R.ty * 100).toFixed(1);
+  const optRow = mkEl("div", { class:"optrow" });
+  optRow.append(
+    mkEl("div", { class:"optlbl", text:"Optimised roster approach  (employer-minimum allocation)" }),
+    mkEl("div", { class:"optval", text:$a(R.optTy) }),
+    mkEl("div", { class:"optsub", text:"Ordinary hours assigned by marginal-cost minimisation — the employer-minimum labelling of the same worked hours. Standard (equal) allocation is "+savingPct+"% higher than this minimum." })
+  );
+  hero.appendChild(optRow);
+
+  const tfrRow   = mkEl("div", { class:"tfrrow" });
+  const tfrField = mkEl("div", { class:"tfrfield" });
+  const tfrInp   = mkEl("input");
+  tfrInp.type="number"; tfrInp.className="tfrinp"; tfrInp.placeholder="Annual salary, e.g. 120000"; tfrInp.min=0;
+  if (st.tfr) tfrInp.value = st.tfr;
+  const tfrClr  = mkEl("button", { class:"tfrclr", text:"Clear" });
+  const tfrComp = mkEl("div",    { class:"tfrcomp" });
+  tfrInp.oninput = e => { const v=parseFloat(e.target.value); st.tfr=(v>0?v:null); updateTFRComp(tfrComp,R); renderPHBody(R); };
+  tfrClr.onclick = () => { st.tfr=null; tfrInp.value=""; tfrComp.innerHTML=""; renderPHBody(R); };
+  tfrField.append(mkEl("span",{class:"tfrsym",text:"$"}), tfrInp, tfrClr);
+  tfrRow.append(mkEl("div",{class:"tfrlbl",text:"Compare with a proposed annual salary — set-off adequacy / BOOT benchmark (optional)"}), tfrField, tfrComp);
+  updateTFRComp(tfrComp, R);
+  hero.appendChild(tfrRow);
+  el.appendChild(hero);
+
+  /* rate build-up */
+  const rb = mkEl("div", { class:"cd" });
+  rb.append(mkEl("div",{class:"ch",text:"Rate build-up — Building and Construction General On-site Award 2020"}),
+            mkEl("div",{class:"cs",text: RB.dh ? "Daily hire ordinary hourly rate (cl 2, cl 19.3(a) follow-the-job loading) — the base for every penalty, overtime and leave calculation"
+                                              : "Weekly hire ordinary hourly rate (cl 2, cl 19.3(b)) — the base for every penalty, overtime and leave calculation"}));
+  const rbRows = [["Award minimum weekly rate — cl 19.1(a) ("+R.cls.label+")", "$"+R.cls.wk.toFixed(2)+"/week"]];
+  const bits = [["industry", RB.ind], ["tool", RB.tool], ["underground", RB.ug]];
+  if (RB.dh) {
+    const parts = bits.filter(b => b[1] > 0).map(b => b[0]+" $"+b[1].toFixed(2));
+    rbRows.push(["+ "+parts.join(" · ")+" (cl 22, 21.1, 23.2)", "= $"+(R.cls.wk+RB.ind+RB.tool+RB.ug).toFixed(2)+"/wk"]);
+    rbRows.push(["× 52/50.4 follow-the-job loading, rounded to the cent — cl 19.3(a)(ii)", "= $"+RB.ftjWk.toFixed(2)+"/wk"]);
+    rbRows.push(["÷ 38, rounded to the cent", "= $"+RB.ftjHr.toFixed(2)+"/hr"]);
+    if (RB.lh)   rbRows.push(["+ Leading hand $"+RB.lh.toFixed(2)+"/wk × 52/50.4 ÷ 38 — cl 19.2(b)", "+ $"+RB.lhHr.toFixed(4)+"/hr"]);
+    if (RB.elec) rbRows.push(["+ Electrician's licence $"+RB.elec.toFixed(2)+"/wk ÷ 38 — cl 23.8 (all purposes)", "+ $"+(RB.elec/A.ORD).toFixed(4)+"/hr"]);
+    if (RB.flatWk) rbRows.push(["Flat weekly (outside the hourly rate): "+[RB.ac?"air-conditioning $"+RB.ac.toFixed(2):"", RB.icp?"in charge of plant $"+RB.icp.toFixed(2):""].filter(Boolean).join(" · "), "$"+RB.flatWk.toFixed(2)+"/wk"]);
+  } else {
+    const more = [...bits, ["electrician's licence", RB.elec], ["air-conditioning", RB.ac], ["in charge of plant", RB.icp], ["leading hand", RB.lh]].filter(b => b[1] > 0);
+    rbRows.push(["+ "+more.map(b => b[0]+" $"+b[1].toFixed(2)).join(" · ")+" (cl 19.3(b))", "= $"+(R.cls.wk+RB.apWk).toFixed(2)+"/wk"]);
+    rbRows.push(["÷ "+A.ORD+" ordinary hours", "= $"+R.hr.toFixed(4)+"/hr"]);
+  }
+  if (st.emp === "cas") rbRows.push(["Casual loading — cl 12.4 (25 percentage points added to each rate)", "ordinary 125% = $"+(R.hr*1.25).toFixed(4)+"/hr"]);
+  rbRows.forEach(x => {
+    const row = mkEl("div", { class:"bkr" });
+    const lb  = mkEl("div"); lb.style.cssText = "font-size:12px;color:var(--color-text-secondary);font-weight:400;"; lb.textContent = x[0];
+    const vl  = mkEl("div"); vl.style.cssText = "font-size:12px;font-weight:600;font-family:var(--font-mono);color:var(--color-text-primary);flex-shrink:0;margin-left:12px;"; vl.textContent = x[1];
+    row.append(lb, vl); rb.appendChild(row);
+  });
+  const rbTot = mkEl("div", { class:"bkt" });
+  rbTot.append(mkEl("span", { class:"bktl", text:"Ordinary hourly rate" }), mkEl("span", { class:"bktv", text:"$"+R.hr.toFixed(4)+"/hr" }));
+  rb.appendChild(rbTot);
+  el.appendChild(rb);
+
+  /* per-cycle breakdown */
+  const bk = mkEl("div", { class:"cd" });
+  bk.append(mkEl("div",{class:"ch",text:"Per-cycle breakdown"}), mkEl("div",{class:"cs",text:"What makes up each roster cycle (standard allocation)"}));
+  const alLabel = st.emp === "cas"
+    ? "Annual leave  (n/a — casual employee, cl 12.1)"
+    : "Annual leave pay adjustment  ("+R.nes+" wks · ordinary rate + "
+      + (R.alMethod === "loading" ? "17.5% loading" : "cl 17 shift loadings (greater than 17.5%)") + " — cl 31.2)";
+  const phLabel = "Public holiday adjustment  ("+R.phDet.worked.toFixed(1)+" worked / "+R.phDet.idle.toFixed(1)+" paid-not-worked PHs/yr — cl 29.9, 30.1(e), NES)";
+  const alwBits = [];
+  if (R.alwFlat) alwBits.push("cl 23.7/23.9 weekly");
+  if (R.alwFA)   alwBits.push("first aid");
+  if (R.alwFare) alwBits.push("fares");
+  if (R.alwMS)   alwBits.push("multistorey");
+  [["Shift pay  (ordinary hours — cl 16/17 · overtime & weekend — cl 29/30)", R.stot, true],
+   [alLabel, R.alP, false],
+   [phLabel, R.phP, false],
+   ["Flat allowances  ("+(alwBits.length ? alwBits.join(" · ") : "none selected")+" — not payable during leave weeks)", R.alw, false],
+  ].forEach(x => {
+    const row = mkEl("div", { class:"bkr" });
+    const lb  = mkEl("div"); lb.style.cssText = "font-size:12px;color:"+(x[2]?"var(--color-text-primary)":"var(--color-text-secondary)")+";font-weight:"+(x[2]?"600":"400")+";"; lb.textContent = x[0];
+    const vl  = mkEl("div"); vl.style.cssText = "font-size:12px;font-weight:600;font-family:var(--font-mono);color:"+(x[1]<0?"#991b1b":"var(--color-text-primary)")+";flex-shrink:0;margin-left:12px;"; vl.textContent = (x[1]<0?"−":"")+$a(Math.abs(x[1]));
+    row.append(lb, vl); bk.appendChild(row);
+  });
+  const tot = mkEl("div", { class:"bkt" });
+  tot.append(mkEl("span", { class:"bktl", text:"Total per cycle" }), mkEl("span", { class:"bktv", text:$a(R.tc) }));
+  bk.appendChild(tot); el.appendChild(bk);
+
+  renderStatus(R, el);
+
+  const mkCardTog = (title, desc, key, cls) => {
+    const card = mkEl("div", { class:"cd" + (cls ? " "+cls : "") });
+    const hdr  = mkEl("div", { class:"tr" });
+    const L    = mkEl("div");
+    L.append(mkEl("div",{class:"tl",text:title}), mkEl("div",{class:"td",text:desc}));
+    hdr.append(L, mkTog(key));
+    card.appendChild(hdr);
+    return card;
+  };
+
+  /* PH clustering card */
+  const phCard = mkCardTog("Public holiday clustering — maximum payment test",
+    "Tests whether an annual salary, averaged per pay period, covers the Award entitlement in the highest penalty rate period under the selected State/Territory calendar — with no cross-period set-off (MA000020 has no annualised wage mechanism).", "phtest");
+  if (st.phtest) phCard.appendChild(mkEl("div", { id:"phtb", style:{ marginTop:"12px", paddingTop:"12px", borderTop:"0.5px solid var(--color-border-tertiary)" } }));
+  el.appendChild(phCard);
+  if (st.phtest) renderPHBody(R);
+
+  /* on-costs card */
+  const ocCard = mkCardTog("Employer on-costs",
+    "Superannuation on OTE, long service leave accrual, payroll tax and workers' compensation — including the optimised allocation's SG effect.", "oncosts");
+  if (st.oncosts) {
+    const toolAnn   = RB.tool * (RB.dh ? A.FTJ : 1) * 52;   // expense-related — excluded from OTE at its base amount
+    const oteBase   = rows => (oteCycleDollars(rows) + Math.max(0, R.alP) + Math.max(0, R.phP) + R.alwOte) * R.cpy - toolAnn;
+    const oteAnnStd = oteBase(R.rows), oteAnnOpt = oteBase(R.optRows);
+    const superStd  = oteAnnStd * OC.super, superOpt = oteAnnOpt * OC.super;
+    const lslAmt    = oteAnnStd * OC.lsl;
+    const ptaxAmt   = R.ty * OC.ptax;
+    const wcompAmt  = R.ty * OC.wcomp;
+    const totalCost = R.ty + superStd + lslAmt + ptaxAmt + wcompAmt;
+    const bd = mkEl("div", { style:{ marginTop:"12px", paddingTop:"12px", borderTop:"0.5px solid var(--color-border-tertiary)" } });
+    const oteRow = mkEl("div", { class:"ocr", style:{ marginBottom:"10px" } });
+    [["OTE — standard allocation", $a(oteAnnStd), null],
+     ["OTE — optimised allocation", $a(oteAnnOpt), null],
+     ["SG saving — optimised allocation", "−"+$a(superStd - superOpt), true]].forEach(x => {
+      const it = mkEl("div");
+      const vEl = mkEl("div", { class:"ocv", text:x[1] });
+      if (x[2]) vEl.style.color = "#166534";
+      it.append(mkEl("div",{class:"ocl",text:x[0]}), vEl);
+      oteRow.appendChild(it);
+    });
+    bd.appendChild(oteRow);
+    [["Award minimum entitlement", R.ty],
+     ["+ Superannuation (12% on OTE, standard allocation)", superStd],
+     ["+ Long service leave accrual (1.7% — indicative; portable schemes may apply)", lslAmt],
+     ["+ Payroll tax (4.85% — VIC rate, indicative)", ptaxAmt],
+     ["+ Workers' compensation (1.8% — indicative)", wcompAmt]].forEach(x => {
+      const row = mkEl("div", { class:"bkr" });
+      const lb  = mkEl("div"); lb.style.cssText = "font-size:12px;color:var(--color-text-secondary);"; lb.textContent = x[0];
+      const vl  = mkEl("div"); vl.style.cssText = "font-size:12px;font-weight:600;font-family:var(--font-mono);color:var(--color-text-primary);flex-shrink:0;margin-left:12px;"; vl.textContent = $a(x[1]);
+      row.append(lb, vl); bd.appendChild(row);
+    });
+    const totRow = mkEl("div", { class:"bkt" });
+    totRow.append(mkEl("span", { class:"bktl", text:"Total employment cost" }), mkEl("span", { class:"bktv", text:$a(totalCost) }));
+    bd.appendChild(totRow);
+    bd.appendChild(mkEl("div", { class:"ocnote", text:"Superannuation is calculated on ordinary time earnings (SGAA s 6, SGR 2009/2): ordinary-hour pay including shift loadings, annual leave value, public holiday value and wage-related flat allowances (first aid, multistorey on ordinary hours, cl 23.7/23.9 weekly amounts for daily hire) — overtime and weekend overtime are excluded, and the expense-related tool and fares allowances are excluded (tool at its base amount, as an approximation of its all-purpose flow-through). MA000020 cl 28 also governs fund choice and default funds. Long service leave in the construction industry is generally funded through state portable LSL schemes (e.g. CTF, BCI, QLeave, MyLeave) with levies that differ from the 1.7% accrual shown. Payroll tax and workers' compensation are indicative and vary by jurisdiction, threshold and industry classification." }));
+    ocCard.appendChild(bd);
+  }
+  el.appendChild(ocCard);
+
+  /* day-by-day */
+  const tc2 = mkCardTog("Day-by-day breakdown",
+    "Per-day rate segments (ordinary hours — cl 16/17 · overtime and weekend — cl 29/30), switchable between standard and optimised allocations. Both allocations are included in Print / Export PDF.", "dbd", "dbdcard");
+  const dbdBody = mkEl("div", { class:"dbdbody", style:{ display: st.dbd ? "block" : "none", marginTop:"12px", paddingTop:"12px", borderTop:"0.5px solid var(--color-border-tertiary)" } });
+  const aSw = mkEl("div", { class:"empbg no-print", style:{ marginBottom:"10px" } });
+  [["std","Standard (equal)"],["opt","Optimised (employer-minimum)"]].forEach(x => {
+    const b = mkEl("button", { class:"empb" + (st.dbdAlloc===x[0]?" s":""), text:x[1] });
+    b.onclick = () => { st.dbdAlloc = x[0]; render(); };
+    aSw.appendChild(b);
+  });
+  dbdBody.appendChild(aSw);
+  const secStd = mkDbdSection(R, R.rows, "std"), secOpt = mkDbdSection(R, R.optRows, "opt");
+  if (st.dbdAlloc !== "std") secStd.style.display = "none";
+  if (st.dbdAlloc !== "opt") secOpt.style.display = "none";
+  dbdBody.append(secStd, secOpt);
+  tc2.appendChild(dbdBody); el.appendChild(tc2);
+
+  /* notes */
+  const nt = mkEl("div", { class:"nt" });
+  nt.innerHTML = `<div class="nth">Assumptions &amp; limitations</div>
+<ul>
+  <li>Minimum weekly rates from cl 19.1(a) of the Building and Construction General On-site Award 2020 [MA000020] as varied effective 1 July 2026 (PR799301); wage-related allowances per cl 19.2, 22, 23 and Schedule B.1 (PR799301); expense-related allowances (tool, fares) per cl 21.1, 26.1 and Schedule B.2 (PR799458). Weekly hire hourly rates use the unrounded quotient of (weekly rate + allowances) ÷ 38, so totals may differ by cents from rounded pay-guide figures; daily hire rates are rounded to the cent as cl 19.3(a)(ii) requires.</li>
+  <li>Scope: adult CW/ECW 1(a)–ECW 9 in the general building, residential, civil and metal &amp; engineering construction sectors; weekly hire (full-time and part-time), daily hire and casual. Excluded: apprentices (cl 14, 19.7–19.9) and trainees (Schedule D), lift industry (cl 42), forepersons and supervisors (cl 43), carpenter-divers (cl 19.3(a)(iii), 23.5), piece rates (cl 19.6), higher duties (cl 19.10), mobile crane capacity adjustment (cl 19.5), special rates (cl 23.10), laser safety officer, cl 23.2(b) part-week underground rate, multistorey service-core and non-storey structure rates (cl 23.3(d), (f)), meal allowances (cl 21.2), inclement weather (cl 24), living away from home (cl 25), travel time and distant work (cl 26.2–26.4), accident pay (cl 27) and redundancy (cl 41).</li>
+  <li>Annualised salaries: MA000020 contains no annualised wage arrangements clause. A salary discharges Award obligations only through properly drafted common-law set-off, assessed pay period by pay period. The salary comparison expresses set-off headroom and BOOT benchmarking inputs only; it does not assess contractual drafting.</li>
+  <li>Ordinary hourly rate (cl 2): the cl 19.1 minimum rate plus the industry allowance and all-purpose allowances (tool, underground, electrician's licence) and, for weekly hire, the cl 19.3(b) inclusions (air-conditioning/refrigeration, in charge of plant) and leading hand amount. The leading hand percentage is applied to the employee's own weekly rate; cl 19.2(a) requires the higher of that and the highest classification supervised. First aid (per day), multistorey (per hour) and fares (per day worked) are flat and attract no penalties.</li>
+  <li>Hours (cl 16): day workers' ordinary hours are Monday–Friday within 7.00 am–6.00 pm, 8 a day, 0.4 hour of each accruing to an RDO (cl 16.2); the model treats the RDO accrual as part of a 38-hour average and prices RDO cycles by their worked pattern (the 19-day month template). Daily ordinary hours are capped at 8 for every employment type and shift regime (cl 16.2, 16.8, 16.9(a), 16.10, 17.1(e), 17.2(c)(ii)). Overtime Monday–Friday is 150% for the first 2 hours and 200% thereafter, each day standing alone (cl 29.4(a)). Saturday is wholly weekend work at 150% for the first 2 hours and 200% thereafter (cl 30.1(a)); the after-noon 200% rule (cl 30.1(b)) and the Easter Saturday 250% rule (cl 30.1(c)) are not time-modelled. Sunday 200% (cl 30.1(d)). Minimum engagements (cl 29.5, 29.10, 30.2), crib and rest periods, work during meal breaks (cl 29.6), RDO work at Saturday rates (cl 16.6) and rest after overtime (cl 29.8) are not modelled.</li>
+  <li>Shiftwork — cl 17.1 (general building, residential, metal &amp; engineering construction): morning and early-afternoon shifts 125%; afternoon, night and early-morning shifts 150%, payable when employed continuously for 5 shifts Monday to Friday; broken shifts (less than 38 ordinary hours over 5 consecutive shifts Monday to Friday) 150% for the first 2 hours and 200% thereafter; Saturday/Sunday work at weekend overtime rates (cl 17.1(h)); hours beyond the shift Monday to Friday 200% (cl 17.1(i)). The five-shift test is applied per calendar week of the cycle and can be overridden. Shift type follows the painted tile; start-time definitions (cl 17.1(a)) are the user's to apply. The 3 × 8 continuous-shift crib and 24-minute accrual arrangement (cl 17.1(e)) is not separately modelled.</li>
+  <li>Shiftwork — cl 17.2 (civil construction): afternoon and night 115% (cl 17.2(j)); permanent night 130% across the three cl 17.2(n) limbs; afternoon/night shifts not continuing for at least 5 successive afternoons or nights 150% (cl 17.2(m), runs measured with day shifts breaking a run and off days not, the pattern wrapping); Saturday 150% (cl 17.2(k)); Sunday 200%; all overtime 200% (cl 17.2(i)). The rostered off shift accrual (cl 17.2(d)), the 8-in-9-days roster rule (cl 17.2(b)(ii)), the midnight and major-portion rules (cl 17.2(l)(ii)–(iii)) and call-outs (cl 17.2(o)) are not modelled. Shifts are attributed to the calendar day they start.</li>
+  <li>Casual employment: the 25% loading is added to each applicable percentage — ordinary 125%, 150% → 175%, 200% → 225% (cl 12.5), public holidays 275% (cl 12.6). The same additive treatment is applied to shift loadings (e.g. 115% → 140%, 150% → 175%); cl 12.5 addresses overtime and weekend work expressly and the shift treatment should be confirmed against the current pay guide. The 4-hour minimum engagement (cl 12.3) is not modelled.</li>
+  <li>Annual leave (cl 31): NES 4 weeks; 5 for a continuous shiftworker as defined in cl 2 (cl 31.1(b)) — suggested from weekend afternoon/night work and overridable. Leave pay is modelled as ordinary hours at the ordinary hourly rate plus the greater of the 17.5% loading or the cl 17 shift loadings the employee would have received on rostered ordinary hours (cl 31.2(a)–(c)); weekend overtime is excluded. The model assumes 52 weeks of roster pay with leave as an adjustment, negative where the roster carries overtime or weekend work. Daily-hire follow-the-job loading is retained in the leave rate.</li>
+  <li>Public holidays: expected PHs on rostered working days = PHs/yr × working-day fraction, priced against the roster's average rates. Shiftworker mode assumes rostered PH shifts are worked at 250% (cl 29.9, 30.1(e); casual 275%). Day-worker mode assumes PHs are not worked and are paid without loss for ordinary hours (NES s 116), with rostered overtime lost. The RDO accrual on public holidays not worked (cl 16.3) is not separately modelled. Casuals are paid only for worked PHs.</li>
+  <li>Flat allowances payable per day or hour worked (first aid, fares, multistorey) are scaled to (52 − leave weeks)/52 of the roster's annual working days; daily-hire cl 23.7/23.9 amounts are paid every week. The calculator uses 52 cycles of 7 days (364 days a year).</li>
+  <li>On-costs: superannuation (12%) on OTE per SGAA s 6 and SGR 2009/2, computed separately for standard and optimised allocations. Long service leave for construction is usually covered by state portable schemes, whose levies differ from the indicative 1.7% accrual; payroll tax (4.85% VIC) and workers' compensation (1.8%) are indicative only. Income tax and over-award payments are not included.</li>
+  <li>Public holiday clustering / maximum payment test: each pay period is tested standalone — above-Award payments in other pay periods are not set off against the Award obligation arising in the highest penalty rate period. Assumes clustered public holidays fall on rostered working days (worked at full shift length in shiftworker mode; paid-not-worked in day-worker mode), priced at the modelled PH increment; ordinary shift pay per period is approximated by the roster-cycle average, and pay period alignment that captures the maximum cluster is assumed. Calendars reflect each jurisdiction's public holidays legislation as at July 2026 (WA includes the 2028 reform; NSW includes the 2026–2027 ANZAC Day additional-Monday trial; Tasmania substitutes weekend-falling holidays). Regional, part-day and bank-only holidays are excluded. Verify critical dates against the relevant gazette.</li>
+  <li>This calculator is for information purposes only. It does not constitute legal advice. Refer to the Building and Construction General On-site Award 2020 [MA000020] and the Fair Work Ombudsman for authoritative guidance on your specific circumstances.</li>
+</ul>`;
+  el.appendChild(nt);
+
+  /* report reference */
+  const refRow = mkEl("div", { class:"refrow no-print" });
+  const refLbl = mkEl("label", { text:"Report reference (optional — appears on the Print / Export PDF header):" });
+  refLbl.htmlFor = "refinp";
+  const refInp = mkEl("input", { class:"refinp", id:"refinp" });
+  refInp.type = "text"; refInp.placeholder = "e.g. file no., project, employee cohort";
+  refInp.maxLength = 120; refInp.value = st.ref || "";
+  refInp.oninput = e => { st.ref = e.target.value; renderReportHeader(); };
+  refRow.append(refLbl, refInp);
+  el.appendChild(refRow);
+
+  const nav = mkEl("div", { class:"nav" });
+  [{ l:"← Adjust roster",  fn:()=>{st.step=2;render();} },
+   { l:"← Adjust profile", fn:()=>{st.step=1;render();} }].forEach(x => {
+    const b = mkEl("button", { class:"bs no-print", text:x.l }); b.onclick = x.fn; nav.appendChild(b);
+  });
+  const printBtn = mkEl("button", { class:"bs no-print", text:"Print / Export PDF" });
+  printBtn.onclick = () => window.print();
+  nav.appendChild(printBtn);
+  el.appendChild(nav);
+}
+
+/* ── Report header (print / PDF export only) ─────────────────────────────── */
+function renderReportHeader() {
+  const el = document.getElementById("rpthdr"); if (!el) return;
+  el.innerHTML = "";
+  const stateName = (PH_STATES.filter(x => x[0]===st.phState)[0] || PH_STATES[0])[1];
+  const today = new Date().toLocaleDateString("en-AU", { day:"numeric", month:"long", year:"numeric" });
+  const row = mkEl("div", { class:"rptr" });
+  const items = [["Assessment date", today], ["Rates effective", RATES_EFFECTIVE], ["Sector", A.SECT[st.sector].label], ["Jurisdiction (PH calendar)", stateName]];
+  if (st.ref && st.ref.trim()) items.push(["Reference", st.ref.trim()]);
+  items.forEach(x => {
+    const it = mkEl("div");
+    it.append(mkEl("div",{class:"rptl",text:x[0]}), mkEl("div",{class:"rptv",text:x[1]}));
+    row.appendChild(it);
+  });
+  el.appendChild(row);
+  el.appendChild(mkEl("div", { class:"rptd",
+    text:"This assessment is generated for information and screening purposes only and does not constitute legal or financial advice. Calculations are indicative, produced under the assumptions and limitations stated in this report, and should be verified against the Building and Construction General On-site Award 2020 [MA000020], the Fair Work Act 2009 (Cth) and current Fair Work Commission determinations before being relied upon. MA000020 has no annualised wage arrangements clause: salary comparisons in this report express common-law set-off headroom and BOOT benchmarking inputs only. Generated by the Briefer Building and Construction Award calculator (constructionaward.briefer.com.au)." }));
+}
+window.addEventListener("beforeprint", renderReportHeader);
+
+/* ── Main render loop ────────────────────────────────────────────────────── */
+function render() {
+  renderPips();
+  renderReportHeader();
+  ["s1","s2","s3"].forEach((id, i) => document.getElementById(id).style.display = st.step===i+1?"block":"none");
+  if      (st.step === 1) renderS1();
+  else if (st.step === 2) renderS2();
+  else if (st.step === 3) renderS3();
+}
+
+try {
+  const _h = window.claude && window.claude.hot;
+  if (_h && _h.ready) {
+    _h.snapshot(() => JSON.parse(JSON.stringify(st)));
+    _h.ready(d => { if (d && d.step) Object.assign(st, d); render(); });
+  } else render();
+} catch(e) {
+  const errDiv = document.createElement('div');
+  errDiv.style.cssText = 'margin:20px auto;max-width:660px;background:#fee2e2;border:1px solid #ef4444;border-radius:8px;padding:16px;font-family:monospace;font-size:13px;color:#991b1b;white-space:pre-wrap;';
+  errDiv.textContent = 'JavaScript error — please report this:\n\n' + e.message + '\n\n' + (e.stack || '');
+  document.body.appendChild(errDiv);
+  console.error('Render error:', e);
+}
+
+</script>
 </body>
 </html>
