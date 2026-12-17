@@ -1,29 +1,43 @@
 # Building and Construction General On-site Award Entitlements Calculator (MA000020)
 
-Single-file HTML calculator for the **Building and Construction General On-site
-Award 2020 [MA000020]**. Generates the award-entitlement side of a common-law
-set-off adequacy or BOOT assessment from a painted roster pattern.
+Browser calculator for the **Building and Construction General On-site
+Award 2020 [MA000020]**. The dated workflow prices worked engagements
+against agreed ordinary hours and totals the priced components by actual
+pay period. The separate annual projection uses a repeating roster pattern.
 
 | | |
 |---|---|
-| **Version** | v1 |
-| **File** | `site/index.html` (self-contained; no dependencies, no network calls) |
+| **Version** | v2 |
+| **Files** | `site/index.html`, `site/dated.js`, `site/dated-ui.js` (no runtime packages; inputs stay in the browser) |
 | **Deployment** | `constructionaward.briefer.com.au` |
 | **Rates effective** | 1 July 2026 — PR799301 (minimum rates & wage-related allowances), PR799458 (expense-related allowances) |
-| **Engine lineage** | Ported from the Manufacturing (MA000010) calculator v1 — Briefer Modern Award v6 architecture (roster-grid status derivation · segment pricing · marginal-cost allocation · jurisdictional PH calendars · PH clustering test) |
+| **Engine lineage** | Annual projection ported from the Manufacturing (MA000010) calculator v1; dated pricing is separate. |
 | **Siblings** | Mining (MA000011, blue) · Hydrocarbons (MA000062, teal) · Black Coal (MA000001, wine) · Manufacturing (MA000010, copper) · Clerks (MA000002, ink violet) · **Building & Construction (MA000020, site olive)** |
 
 ---
 
 ## Purpose and framing
 
-MA000020 has **no annualised wage arrangements clause**. A salary discharges
-award obligations only through properly drafted common-law contractual set-off,
-assessed pay period by pay period (*James Turner Roofing v Peters*; *Linkhill v
-Director, FWBII*). The calculator therefore follows the Manufacturing / Black
-Coal "generator" framing: the annualised award entitlement a roster generates,
-a set-off headroom analysis against a proposed salary, and a public-holiday
-clustering test of the highest standalone pay period.
+### Dated worked-shift pricing
+
+- Choose the employee profile and select **Price dated shifts**. Enter inclusive
+  pay-period dates, the dated agreed ordinary windows, and actual engagements
+  (including any unpaid break). Enter applicable holidays and substitutions.
+  Append `,rdo` for work on an unbanked RDO or `,recall` for a qualifying recall.
+- The engine intersects paid time with the roster, prices the resulting rate
+  segments and totals each period separately. Shiftwork users supply the
+  applicable clause 17 code. Payment periods should reflect clause 20.
+- These are worked-shift totals, not a total payroll obligation or a salary/BOOT
+  determination. Annual leave, paid absences, accrued RDOs or rostered off shifts,
+  weekly amounts outside the hourly rate and special rates are separate.
+  Times are local wall-clock values; changes at daylight-saving transitions
+  are not modelled. Use the 1 July 2026 rate version only when applicable.
+
+### Annual projection
+
+The annual projection is a repeating-pattern estimate. It does not use actual
+dates or provide a salary clearance. The scope and modelling below refer to
+this projection unless noted otherwise.
 
 ## Scope
 
@@ -100,8 +114,8 @@ A daily ordinary-hours ceiling of 8 applies throughout (cl 16.2, 16.8,
 
 ### Allocations
 
-Standard (equal) and optimised (marginal-cost, employer-minimum) allocations of
-the ordinary-hours pool, both reported, with per-day rate segments.
+Equal-hours and alternative marginal-cost scenarios are reported with per-day
+rate segments. Neither changes the agreed ordinary hours in the dated workflow.
 
 ### Annual leave — cl 31
 
@@ -113,8 +127,8 @@ where the roster carries overtime/weekend work).
 
 ### Public holidays, allowances, on-costs
 
-PH treatment, clustering test and state calendars as in the suite (default VIC,
-13 PH/yr). Per-day/per-hour flat allowances are scaled to (52 − leave weeks)/52.
+The annual projection uses a holiday count (default 13 PH/yr). Per-day/per-hour
+flat allowances are scaled to (52 − leave weeks)/52.
 On-costs note that construction LSL is usually funded by state portable schemes.
 
 ## Rates provenance
@@ -129,16 +143,17 @@ $4.03 / $6.38 per day, fares $22.41 per day.
 
 ## Testing
 
-`harness.js` — Node + jsdom, **125 assertions, all green**: rate build-up for
+`harness.js` — Node + jsdom: rate build-up for
 weekly and daily hire (incl. the rounded follow-the-job oracle), day-worker
 scenarios (RDO cycle, 10h days, Saturday/Sunday OT, 8h cap), additive casual
 rates, cl 17.1 shift/broken/morning pricing and weekend substitution, cl 17.2
 permanent night / five-successive / civil weekend rates, optimiser invariants
 across nine combinations, allowance and leave mechanics, and a DOM smoke sweep
-(all steps, toggles, set-off, PH clustering, on-costs, day-by-day, no NaN, no
-donor-award text).
+(all steps, toggles, on-costs, day-by-day, no NaN, no donor-award text),
+and dated form submission. `dated-harness.cjs` covers dated pricing,
+weekends, worked holidays, unpaid breaks and pay cut-offs.
 
-Run: `npm install --no-save --package-lock=false jsdom@26.1.0 && node harness.js`.
+Run: `npm install --no-save --package-lock=false jsdom@26.1.0 && node --test dated-harness.cjs && node harness.js`.
 
 GitHub Pages deploys only `site/` from `main`. The custom hostname is configured
 in the repository's Pages settings. Preview locally with

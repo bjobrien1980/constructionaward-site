@@ -307,7 +307,16 @@
       .dbdsec  { display: block !important; }
       .dbdsec + .dbdsec { margin-top: 16px; }
     }
+    #dated[hidden] { display:none; }
+    #dated textarea { width:100%; box-sizing:border-box; min-height:5em; margin:4px 0 12px; padding:8px; font:13px var(--font-mono, monospace); color:inherit; background:var(--color-background-primary); border:1px solid var(--color-border-tertiary); border-radius:6px; }
+    #dated label { display:block; font-size:13px; font-weight:600; }
+    #dated-error { color:#991b1b; white-space:pre-line; margin:8px 0; }
+    #dated-result .td { margin-bottom:4px; }
+    #dated-result details { margin-bottom:12px; }
+    #dated-result summary { cursor:pointer; font-weight:600; }
+    @media print { body.dated-open #s3 { display:none !important; } }
   </style>
+  <script src="dated.js"></script>
 </head>
 <body>
 
@@ -315,13 +324,46 @@
   <div class="hdr">
     <div class="ey">Building and Construction General On-site Award 2020 · MA000020</div>
     <div class="ht">Award Entitlements Calculator</div>
-    <div class="hs0">CW/ECW rates (cl 19.1) · Industry &amp; all-purpose allowances (cl 21–23) · Shiftwork cl 17.1 / 17.2 · Overtime cl 29 · Penalty rates cl 30 · Set-off &amp; BOOT benchmarking (no annualised wage clause) · Effective 1 July 2026</div>
+    <div class="hs0">CW/ECW rates (cl 19.1) · Industry &amp; all-purpose allowances (cl 21–23) · Shiftwork cl 17.1 / 17.2 · Overtime cl 29 · Penalty rates cl 30 · Effective 1 July 2026</div>
     <div class="sp" id="sp"></div>
   </div>
   <div id="rpthdr" class="rpt"></div>
   <div id="s1"></div>
   <div id="s2" style="display:none"></div>
   <div id="s3" style="display:none"></div>
+  <section id="dated" class="cd" hidden aria-labelledby="dated-title">
+    <h2 class="ch" id="dated-title" tabindex="-1">Price dated shifts by pay period</h2>
+    <p class="cs" id="dated-profile"></p>
+    <form id="dated-form" class="no-print">
+      <div id="dated-leading-row" hidden>
+        <label for="dated-leading">Highest classification supervised</label>
+        <select id="dated-leading"></select>
+      </div>
+      <div id="dated-spread-row">
+        <label for="dated-spread">Agreed day-work start (cl 16.11(a))</label>
+        <input id="dated-spread" type="time" min="06:00" max="08:00" value="07:00" step="60">
+      </div>
+      <label for="dated-periods">Actual pay periods</label>
+      <div class="td" id="dated-period-help">One line per period: first date, last date (inclusive). Clause 20 generally requires weekly payment.</div>
+      <textarea id="dated-periods" aria-describedby="dated-period-help" placeholder="2026-07-06,2026-07-12" required spellcheck="false"></textarea>
+      <label for="dated-roster">Agreed ordinary-hours roster</label>
+      <div class="td" id="dated-roster-help"></div>
+      <textarea id="dated-roster" aria-describedby="dated-roster-help" placeholder="2026-07-06 07:00,2026-07-06 11:00" spellcheck="false"></textarea>
+      <label for="dated-work">Worked engagements</label>
+      <div class="td" id="dated-work-help">One line per engagement: start, finish, and optionally unpaid break start, unpaid break finish. Append <code>,rdo</code> for work on an unbanked rostered day off or <code>,recall</code> for a qualifying overtime recall. Use site-local dates and the actual finish date after midnight.</div>
+      <textarea id="dated-work" aria-describedby="dated-work-help" placeholder="2026-07-06 07:00,2026-07-06 15:00" required spellcheck="false"></textarea>
+      <label for="dated-holidays">Public holidays at the worksite</label>
+      <div class="td" id="dated-holiday-help">One date per line, or start, finish for a part-day holiday. Enter the applicable dates, including any substitutions.</div>
+      <textarea id="dated-holidays" aria-describedby="dated-holiday-help" placeholder="2026-12-25" spellcheck="false"></textarea>
+      <div class="nav">
+        <button class="bs" type="button" id="dated-back">← Adjust profile</button>
+        <button class="bs" type="button" id="dated-example">Load example</button>
+        <button class="bp" type="submit">Calculate pay periods</button>
+      </div>
+      <div id="dated-error" role="alert"></div>
+    </form>
+    <div id="dated-result" aria-live="polite"></div>
+  </section>
   <div class="no-print" style="margin-top:24px;font-size:10px;color:#64748b;text-align:center;line-height:1.8;">
     For information purposes only. Not legal advice.<br>
     Refer to the Building and Construction General On-site Award 2020 [MA000020] and the Fair Work Ombudsman for authoritative guidance.<br>
@@ -428,11 +470,11 @@ const st = {
   pnOvr:null,      // civil permanent night (cl 17.2(n)) override
   nsOvr:null,      // shift-rate qualification override — cl 17.1(b)/(d) five-shift test or cl 17.2(m) five-successive test
   swOvr:null,      // continuous shiftworker (cl 31.1(b), 5th week) override
-  tfr:null, wph:13, pp:"fn",
+  wph:13,
   emp:"wk",        // "wk" full-time weekly hire · "dh" daily hire · "pt" part-time weekly hire · "cas" casual
   ptHrs:null,
-  oncosts:false, phtest:false, dbd:false, dbdAlloc:"std",
-  phState:"VIC", ref:"",
+  oncosts:false, dbd:false, dbdAlloc:"std",
+  ref:"",
 };
 
 
@@ -694,199 +736,6 @@ function oteCycleDollars(rows) {
   return rows.reduce((s, r) => s + (r.ordPay || 0), 0);
 }
 
-/* ── Public holiday calendars (all States/Territories) & clustering (v6) ── */
-/* Rules encoded per each jurisdiction's public holidays legislation as at
-   July 2026, validated against the Fair Work Ombudsman's published 2026
-   lists and official state sources. WA includes the 2028 reform (Public and
-   Bank Holidays Amendment Bill 2025). NSW includes the announced ANZAC Day
-   additional-Monday trial (2026–2027 only). TAS substitutes weekend-falling
-   holidays; all other jurisdictions add. Regional, part-day, restricted and
-   bank-only holidays are excluded.                                          */
-const PPF = {
-  wk: { label:"weekly",      ppy:52, days:7  },
-  fn: { label:"fortnightly", ppy:26, days:14 },
-  mo: { label:"monthly",     ppy:12, days:null },
-};
-const PH_FROM = 2026, PH_TO = 2045;
-const WA_ELECTION_YEARS = [2029, 2033, 2037, 2041, 2045]; // WA Labour Day: 3rd Mon Mar in these years from 2028
-const PH_STATES = [
-  ["WA","Western Australia"], ["NSW","New South Wales"], ["VIC","Victoria"],
-  ["QLD","Queensland"], ["SA","South Australia"], ["TAS","Tasmania"],
-  ["NT","Northern Territory"], ["ACT","Australian Capital Territory"],
-];
-
-function easterSunday(y) { // Butcher's algorithm (Gregorian computus)
-  const a=y%19, b=Math.floor(y/100), c=y%100, d=Math.floor(b/4), e=b%4,
-        f=Math.floor((b+8)/25), g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30,
-        i=Math.floor(c/4), k=c%4, l=(32+2*e+2*i-h-k)%7, m2=Math.floor((a+11*h+22*l)/451),
-        mo=Math.floor((h+l-7*m2+114)/31), da=((h+l-7*m2+114)%31)+1;
-  return new Date(Date.UTC(y, mo-1, da));
-}
-const phYmd  = (y,m,d) => new Date(Date.UTC(y, m-1, d));
-const phAddD = (dt,n)  => new Date(dt.getTime() + n*86400000);
-const phDow  = dt => (dt.getUTCDay()+6)%7;   // 0=Mon … 5=Sat, 6=Sun
-function nthDow(y,m,w,n){ const f=phYmd(y,m,1); return phAddD(f,(w-phDow(f)+7)%7+(n-1)*7); }
-function lastDowOf(y,m,w){ const l=phAddD(phYmd(y,m+1,1),-1); return phAddD(l,-((phDow(l)-w+7)%7)); }
-function monOnOrAfter(dt){ return phAddD(dt,(0-phDow(dt)+7)%7); }
-const PH_DN = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const PH_MN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const phFmt = dt => PH_DN[phDow(dt)]+" "+dt.getUTCDate()+" "+PH_MN[dt.getUTCMonth()]+" "+dt.getUTCFullYear();
-const phFmtM = dt => PH_MN[dt.getUTCMonth()]+" "+dt.getUTCFullYear();
-
-/* shared holiday blocks */
-function phNY(p, y, mode) {                       // mode: "addl" | "subst"
-  const ny = phYmd(y,1,1), w = phDow(ny);
-  if (w < 5) { p(ny,"New Year's Day"); return; }
-  const mon = phAddD(ny, w===5?2:1);
-  if (mode === "addl") { p(ny,"New Year's Day"); p(mon,"New Year's Day (additional)"); }
-  else p(mon,"New Year's Day (observed)");
-}
-function phAusDay(p, y) {                         // all jurisdictions: Monday instead when weekend
-  const au = phYmd(y,1,26), w = phDow(au);
-  if (w >= 5) p(phAddD(au, w===5?2:1),"Australia Day (observed)"); else p(au,"Australia Day");
-}
-function phEaster(p, y, opt) {
-  const es = easterSunday(y);
-  p(phAddD(es,-2),"Good Friday");
-  if (opt.sat) p(phAddD(es,-1),"Easter Saturday");
-  if (opt.sun) p(es,"Easter Sunday");
-  p(phAddD(es,1),"Easter Monday");
-}
-function phAnzac(p, y, addl) {
-  const az = phYmd(y,4,25); p(az,"ANZAC Day");
-  if (addl && phDow(az) >= 5) p(phAddD(az, phDow(az)===5?2:1),"ANZAC Day (additional)");
-}
-function phDec(p, y, mode, boxLbl) {              // Christmas / Boxing (net public holiday days)
-  const xm = phYmd(y,12,25), w = phDow(xm), L = boxLbl || "Boxing Day";
-  if (mode === "addl") {
-    p(xm,"Christmas Day"); p(phYmd(y,12,26),L);
-    if (w===5) { p(phYmd(y,12,27),"Christmas Day (additional)"); p(phYmd(y,12,28),L+" (additional)"); }
-    else if (w===6) { p(phYmd(y,12,27),L+" (additional)"); }        // Xmas Sun / Boxing Mon → Tue 27
-    else if (w===4) { p(phYmd(y,12,28),L+" (additional)"); }        // Xmas Fri / Boxing Sat → Mon 28
-  } else {                                                          // TAS: substituted days
-    if (w===5)      { p(phYmd(y,12,27),"Christmas Day (observed)"); p(phYmd(y,12,28),L+" (observed)"); }
-    else if (w===6) { p(phYmd(y,12,26),L); p(phYmd(y,12,27),"Christmas Day (observed)"); }
-    else if (w===4) { p(xm,"Christmas Day"); p(phYmd(y,12,28),L+" (observed)"); }
-    else            { p(xm,"Christmas Day"); p(phYmd(y,12,26),L); }
-  }
-}
-
-function holidaysFor(state, y) {
-  const H = []; const p = (dt,lbl) => H.push({ t:dt.getTime(), dt, lbl });
-  switch (state) {
-    case "WA":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      p(nthDow(y,3,0, y<2028 ? 1 : (WA_ELECTION_YEARS.indexOf(y)>=0 ? 3 : 2)),"Labour Day");
-      phEaster(p,y,{sat:y>=2028, sun:true}); phAnzac(p,y,true);
-      p(y<2028 ? nthDow(y,6,0,1) : nthDow(y,11,0,2),"WA Day");
-      p(y<2028 ? lastDowOf(y,9,0) : nthDow(y,6,0,2),"King's Birthday"+(y<2028?" (proclaimed — approx.)":""));
-      if (y>=2028) p(lastDowOf(y,9,0),"Show Day (proclaimed — approx.)");
-      phDec(p,y,"addl"); break;
-    case "NSW":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      phEaster(p,y,{sat:true, sun:true});
-      phAnzac(p,y, y===2026 || y===2027);          // announced trial years only
-      p(nthDow(y,6,0,2),"King's Birthday"); p(nthDow(y,10,0,1),"Labour Day");
-      phDec(p,y,"addl"); break;
-    case "VIC":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      p(nthDow(y,3,0,2),"Labour Day");
-      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
-      p(nthDow(y,6,0,2),"King's Birthday");
-      p(lastDowOf(y,9,4),"Friday before AFL Grand Final (proclaimed — approx.)");
-      p(nthDow(y,11,1,1),"Melbourne Cup Day (metro — regional dates vary)");
-      phDec(p,y,"addl"); break;
-    case "QLD":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
-      p(nthDow(y,5,0,1),"Labour Day"); p(nthDow(y,10,0,1),"King's Birthday");
-      phDec(p,y,"addl"); break;
-    case "SA":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      p(nthDow(y,3,0,2),"Adelaide Cup Day (proclaimed — approx.)");
-      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
-      p(nthDow(y,6,0,2),"King's Birthday"); p(nthDow(y,10,0,1),"Labour Day");
-      phDec(p,y,"addl","Proclamation Day holiday"); break;
-    case "TAS":
-      phNY(p,y,"subst"); phAusDay(p,y);
-      p(nthDow(y,3,0,2),"Eight Hours Day");
-      phEaster(p,y,{sat:false, sun:false}); phAnzac(p,y,false);
-      p(nthDow(y,6,0,2),"King's Birthday");
-      phDec(p,y,"subst"); break;
-    case "NT":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,false);
-      p(nthDow(y,5,0,1),"May Day"); p(nthDow(y,6,0,2),"King's Birthday");
-      p(nthDow(y,8,0,1),"Picnic Day");
-      phDec(p,y,"addl"); break;
-    case "ACT":
-      phNY(p,y,"addl"); phAusDay(p,y);
-      p(nthDow(y,3,0,2),"Canberra Day");
-      phEaster(p,y,{sat:true, sun:true}); phAnzac(p,y,true);
-      p(monOnOrAfter(phYmd(y,5,27)),"Reconciliation Day");
-      p(nthDow(y,6,0,2),"King's Birthday"); p(nthDow(y,10,0,1),"Labour Day");
-      phDec(p,y,"addl"); break;
-  }
-  return H;
-}
-
-function phListAll(state, fromY, toY) {           // deduped by date (coinciding holidays share one PH day)
-  const map = new Map();
-  for (let y=fromY; y<=toY+1; y++) holidaysFor(state, y).forEach(h => {
-    if (map.has(h.t)) map.get(h.t).lbl += " / " + h.lbl; else map.set(h.t, { t:h.t, dt:h.dt, lbl:h.lbl });
-  });
-  return [...map.values()].sort((a,b) => a.t - b.t);
-}
-
-const _phWorstCache = {};
-function phWorst(state, ppKey) {
-  const ck = state + ":" + ppKey;
-  if (_phWorstCache[ck]) return _phWorstCache[ck];
-  const phs = phListAll(state, PH_FROM, PH_TO);
-  let best;
-  if (ppKey === "mo") {
-    const g = new Map();
-    phs.forEach(h => { const y=h.dt.getUTCFullYear(); if (y<PH_FROM||y>PH_TO) return;
-      const k=y*12+h.dt.getUTCMonth(); if (!g.has(k)) g.set(k,[]); g.get(k).push(h); });
-    best = { n:0, reps:[] };
-    [...g.entries()].sort((a,b)=>a[0]-b[0]).forEach(([k,items]) => {
-      const y=Math.floor(k/12), m=k%12;
-      const rep = { start:phYmd(y,m+1,1), end:phAddD(phYmd(y,m+2,1),-1), items };
-      if (items.length > best.n) best = { n:items.length, reps:[rep] };
-      else if (items.length === best.n) best.reps.push(rep);
-    });
-  } else {
-    const L = PPF[ppKey].days, lim = phYmd(PH_TO,12,31).getTime();
-    best = { n:0, reps:[] };
-    phs.forEach(a => {                            // any max-count window can be anchored at a PH
-      if (a.t > lim || a.dt.getUTCFullYear() < PH_FROM) return;
-      const end = a.t + (L-1)*86400000;
-      const items = phs.filter(h => h.t >= a.t && h.t <= end);
-      const rep = { start:a.dt, end:phAddD(a.dt, L-1), items };
-      if (items.length > best.n) best = { n:items.length, reps:[rep] };
-      else if (items.length === best.n && (best.reps.length === 0 || a.t > best.reps[best.reps.length-1].end.getTime()))
-        best.reps.push(rep);                      // keep non-overlapping representatives only
-    });
-  }
-  _phWorstCache[ck] = best;
-  return best;
-}
-
-/* Recurring Easter–ANZAC cluster (window anchored at Good Friday) */
-function phEasterCluster(state, ppKey) {
-  if (ppKey === "mo") return null;
-  const L = PPF[ppKey].days;
-  const fromY = state === "WA" ? 2028 : PH_FROM;  // WA: Easter Saturday reform commences 2028
-  let max = 0, years = [];
-  for (let y = fromY; y <= PH_TO; y++) {
-    const phs = phListAll(state, y, y);
-    const gf = phAddD(easterSunday(y), -2), end = gf.getTime() + (L-1)*86400000;
-    const n = phs.filter(h => h.t >= gf.getTime() && h.t <= end).length;
-    if (n > max) { max = n; years = [y]; } else if (n === max) years.push(y);
-  }
-  return { max, years, fromY };
-}
-
 /* Ordinary hourly rate build-up (cl 2 "ordinary hourly rate"; cl 19.3).
    Weekly hire (full-time, part-time) and casual — cl 19.3(b): (minimum
    weekly rate + industry allowance + tool + underground + air-conditioning/
@@ -898,14 +747,14 @@ function phEasterCluster(state, ppKey) {
    (cl 19.2(b)) and the electrician's licence (all purposes, cl 23.8) ÷ 38.
    The cl 23.7 and 23.9 allowances sit outside the cl 19.3(a) build and are
    paid to daily hire employees as flat weekly amounts.                      */
-function rateBuild(cls) {
+function rateBuild(cls, supervisedWk = cls.wk) {
   const ind  = A.SECT[st.sector].ind;
   const tool = A.TOOL[st.tool].amt;
   const ug   = st.ug   ? A.UG   : 0;
   const elec = st.elec ? A.ELEC : 0;
   const ac   = st.ac   ? A.AC   : 0;
   const icp  = st.icp  ? A.ICP  : 0;
-  const lh   = A.LH[st.lh] * cls.wk;
+  const lh   = A.LH[st.lh] * Math.max(cls.wk, supervisedWk);
   const minHr = cls.wk / A.ORD;
   if (st.emp === "dh") {
     const ftjWk = r2((cls.wk + ind + tool + ug) * A.FTJ);
@@ -1029,158 +878,6 @@ function compute() {
     nS: work.length, nElig: elig.length, woh: (elig.length * oh) / cw, ordHrsPerWk, fte,
     alMethod, leaveWk, lBase, loadA, loadB, fullWk,
     stot, alP, phP, phDet, alw, alwFlat, alwFA, alwFare, alwMS, alwOte, tc, ty, optTc, optTy, rows, optRows };
-}
-
-/* ── Salary comparison — common-law set-off headroom ─────────────────────── */
-/* MA000020 contains no annualised wage arrangements clause. A salary can
-   discharge award obligations only through common-law set-off, and the
-   orthodox position requires each pay period to stand on its own.          */
-function updateTFRComp(el, R) {
-  const tfr = st.tfr;
-  if (!tfr || tfr <= 0) { el.innerHTML = ""; return; }
-  el.innerHTML = "";
-
-  const pf = base => {
-    const d = (tfr - base) / base * 100;
-    return { s: (d >= 0 ? "+" : "") + d.toFixed(1) + "%", ok: d >= 0, abs: Math.abs(d).toFixed(1) };
-  };
-  const vs = pf(R.ty), vo = pf(R.optTy);
-  const row = document.createElement("div"); row.className = "tfrrow2";
-  [{ label:"vs standard Award allocation", p:vs }, { label:"vs optimised Award allocation", p:vo }].forEach(x => {
-    const item = document.createElement("div"); item.className = "tfritem";
-    const lbl = document.createElement("label"); lbl.textContent = x.label;
-    const val = document.createElement("div");   val.className = x.p.ok ? "pos" : "neg"; val.textContent = x.p.s;
-    const sub = document.createElement("div");   sub.className = "sub";
-    sub.textContent = x.p.ok ? x.p.abs + "% above Award" : x.p.abs + "% below Award";
-    item.append(lbl, val, sub); row.appendChild(item);
-  });
-  el.appendChild(row);
-
-  const surplus = tfr - R.ty;
-  const olSec = document.createElement("div"); olSec.className = "olsec";
-  const olLbl = document.createElement("div"); olLbl.className = "ollbl";
-  olLbl.textContent = "Common-Law Set-Off — Headroom Analysis (MA000020 has no annualised wage clause)";
-  olSec.appendChild(olLbl);
-
-  if (surplus >= 0) {
-    const otMult = 2.00 + casAdd();
-    const rateOT = R.hr * otMult;
-    const hrsOT  = surplus / rateOT / 52;
-    const olRow  = document.createElement("div"); olRow.className = "olrow";
-    [
-      { label:"Salary buffer above annualised Award entitlement", val:$a(surplus), sub:"per year" },
-      { label:"Indicative headroom at "+(otMult*100).toFixed(0)+"% OT", val:hrsOT.toFixed(1)+"h",
-        sub:"per week · $"+rateOT.toFixed(2)+"/hr — cl 29.4(a)"+(shiftReg()?" / 17.1(i) / 17.2(i)":"") },
-    ].forEach(x => {
-      const item = document.createElement("div"); item.className = "olitem";
-      const lbl  = document.createElement("label"); lbl.textContent = x.label;
-      const val  = document.createElement("div");   val.className  = "olv";  val.textContent = x.val;
-      const sub  = document.createElement("div");   sub.className  = "sub";  sub.textContent = x.sub;
-      item.append(lbl, val, sub); olRow.appendChild(item);
-    });
-    olSec.appendChild(olRow);
-    const note = document.createElement("div"); note.className = "olnote";
-    note.textContent = "MA000020 contains no annualised wage arrangements clause. A salary discharges Award obligations only through properly drafted contractual set-off, and the orthodox position is that the obligation must be satisfied in the pay period in which it arises (James Turner Roofing v Peters; Linkhill v Director, FWBII) — an annual surplus does not of itself cure a periodic shortfall. Headroom shown is annual and indicative only.";
-    olSec.appendChild(note);
-  } else {
-    const warn = document.createElement("div"); warn.className = "olwarn";
-    warn.textContent = "⚠ Salary is " + $a(Math.abs(surplus)) + " below the annualised Award entitlement.";
-    const warnSub = document.createElement("div"); warnSub.className = "olwarnsub";
-    warnSub.textContent = "No set-off drafting can cure a salary that is less than the Award entitlements generated by the roster — an underpayment arises. MA000020 provides no annualised wage mechanism.";
-    olSec.append(warn, warnSub);
-  }
-  el.appendChild(olSec);
-}
-
-/* ── Public holiday clustering — maximum payment test card ───────────────── */
-function renderPHBody(R) {
-  const el = document.getElementById("phtb"); if (!el) return;
-  el.innerHTML = "";
-  const cfg  = PPF[st.pp];
-  const W    = phWorst(st.phState, st.pp);
-  const ppy  = cfg.ppy;
-  const avgP   = R.ty / ppy;                          // averaged Award entitlement per pay period
-  const annPH  = R.phP * R.cpy;                       // smeared annual PH component within R.ty
-  const inc    = W.n * (st.mode !== "shift" ? R.phDet.incI : R.phDet.incW);   // PH increments in the highest penalty rate period (day workers: paid-not-worked)
-  const worstP = avgP - annPH/ppy + inc;              // highest penalty rate period Award entitlement
-  const minSal = worstP * ppy;                        // salary needed to clear every period standalone
-
-  const perLbl = "per "+(st.pp==="mo"?"month":st.pp==="fn"?"fortnight":"week");
-
-  const stateName = (PH_STATES.filter(x => x[0]===st.phState)[0] || PH_STATES[0])[1];
-  const selRow = mkEl("div", { style:{ display:"flex", alignItems:"center", gap:"10px", marginBottom:"8px", flexWrap:"wrap" } });
-  selRow.appendChild(mkEl("div", { class:"tl", text:"State / Territory" }));
-  const sel = mkEl("select", { class:"phsel" });
-  PH_STATES.forEach(x => {
-    const o = mkEl("option", { text:x[1] }); o.value = x[0];
-    if (st.phState === x[0]) o.selected = true;
-    sel.appendChild(o);
-  });
-  sel.onchange = e => { st.phState = e.target.value; renderPHBody(R); };
-  selRow.appendChild(sel);
-  el.appendChild(selRow);
-
-  el.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"8px" },
-    text:"Pay period: "+cfg.label+" ("+ppy+" periods/yr) — set in Step 1. Scan window "+PH_FROM+"–"+PH_TO+", "+stateName+" public holiday calendar." }));
-
-  const first = W.reps[0];
-  el.appendChild(mkEl("div", { style:{ fontSize:"13px", fontWeight:"600", color:"#991b1b", marginBottom:"6px" },
-    text:"Highest penalty rate period: "+W.n+" public holidays in a single "+cfg.label+" pay period" }));
-  const win = mkEl("div", { class:"phwin" });
-  win.appendChild(mkEl("div", { style:{ fontWeight:"600", marginBottom:"3px" },
-    text: st.pp==="mo" ? phFmtM(first.start) : phFmt(first.start)+" → "+phFmt(first.end) }));
-  first.items.forEach(h => win.appendChild(mkEl("div", { text:phFmt(h.dt)+" — "+h.lbl })));
-  el.appendChild(win);
-  if (W.reps.length > 1) {
-    const others = W.reps.slice(1).map(r => st.pp==="mo" ? phFmtM(r.start)
-      : phFmtM(r.start)+(r.start.getUTCMonth()!==r.end.getUTCMonth()||r.start.getUTCFullYear()!==r.end.getUTCFullYear() ? "–"+phFmtM(r.end) : ""));
-    el.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"8px" }, text:"Also recurs: "+others.join(" · ") }));
-  }
-
-  const ec = phEasterCluster(st.phState, st.pp);
-  if (ec && !(first.items.some(h => h.lbl.indexOf("Good Friday") >= 0))) {
-    el.appendChild(mkEl("div", { class:"td", style:{ marginBottom:"8px" },
-      text:"Recurring Easter–ANZAC cluster: up to "+ec.max+" PHs in one "+cfg.label+" period ("+ec.years.join(", ")+")." }));
-  }
-
-  const sr = mkEl("div", { class:"ocr", style:{ marginTop:"10px", marginBottom:"4px" } });
-  [["Average Award "+perLbl, $a(avgP)],
-   ["Highest penalty rate period — Award", $a(worstP)],
-   ["Uplift vs average", "+"+$a(worstP-avgP)+" ("+((worstP-avgP)/avgP*100).toFixed(1)+"%)"]].forEach(x => {
-    const it = mkEl("div");
-    it.append(mkEl("div",{class:"ocl",text:x[0]}), mkEl("div",{class:"ocv",text:x[1]}));
-    sr.appendChild(it);
-  });
-  el.appendChild(sr);
-
-  const stDiv = mkEl("div", { style:{ marginTop:"10px", paddingTop:"10px", borderTop:"0.5px solid var(--color-border-tertiary)" } });
-  if (st.tfr && st.tfr > 0) {
-    const salP   = st.tfr / ppy;
-    const margin = salP - worstP;
-    const ok     = margin >= 0;
-    const sr2 = mkEl("div", { class:"ocr" });
-    [["Your salary "+perLbl+" (÷ "+ppy+")", $a(salP), null],
-     ["Margin vs highest penalty rate period", (ok?"+":"−")+$a(Math.abs(margin)), ok],
-     ["Min. salary to clear highest period", $a(minSal), null]].forEach(x => {
-      const it = mkEl("div");
-      const vEl = mkEl("div",{class:"ocv",text:x[1]});
-      if (x[2] !== null) vEl.style.color = x[2] ? "#166534" : "#991b1b";
-      it.append(mkEl("div",{class:"ocl",text:x[0]}), vEl);
-      sr2.appendChild(it);
-    });
-    stDiv.appendChild(sr2);
-    stDiv.appendChild(mkEl("div", { style:{ fontSize:"11px", fontWeight:"600", marginTop:"8px",
-      color: ok ? "#166534" : "#991b1b" },
-      text: ok
-        ? "✓ Averaged salary covers the highest penalty rate period on a standalone basis."
-        : "✗ Averaged salary falls "+$a(Math.abs(margin))+" short in the highest penalty rate period. MA000020 has no annualised wage mechanism: above-Award value in other pay periods cannot reliably be set off against this shortfall — the Award obligation must be satisfied in the period it arises." }));
-  } else {
-    stDiv.appendChild(mkEl("div", { class:"td",
-      text:"Enter a proposed annual salary in the panel above to test whether the averaged salary per pay period covers the highest penalty rate period." }));
-    stDiv.appendChild(mkEl("div", { class:"td", style:{ marginTop:"4px" },
-      text:"Minimum annual salary to clear the highest penalty rate period standalone: "+$a(minSal)+"." }));
-  }
-  el.appendChild(stDiv);
 }
 
 /* ── Day-by-day breakdown table builder ──────────────────────────────────── */
@@ -1508,19 +1205,6 @@ function renderS1() {
   }[st.emp];
   if (empNote) c3.appendChild(mkEl("div", { class:"casnote", text:empNote }));
 
-  const ppRow = mkEl("div", { class:"tr" });
-  const ppL   = mkEl("div");
-  ppL.append(mkEl("div",{class:"tl",text:"Pay period"}),
-             mkEl("div",{class:"td",text:"Used by the public holiday clustering test — set to match actual practice (cl 20)."}));
-  const ppBg = mkEl("div", { class:"empbg" });
-  [["wk","Weekly"],["fn","Fortnightly"],["mo","Monthly"]].forEach(x => {
-    const b = mkEl("button", { class:"empb" + (st.pp===x[0]?" s":""), text:x[1] });
-    b.onclick = () => { st.pp = x[0]; render(); };
-    ppBg.appendChild(b);
-  });
-  ppRow.append(ppL, ppBg);
-  c3.appendChild(ppRow);
-
   const wphRow = mkEl("div", { class:"tr" });
   const wphL   = mkEl("div");
   wphL.append(mkEl("div",{class:"tl",text:"Public holidays per year"}),
@@ -1534,9 +1218,11 @@ function renderS1() {
   el.appendChild(c3);
 
   const nav = mkEl("div", { class:"nav" });
-  const nx  = mkEl("button", { class:"bp", text:"Next: enter your roster →" });
+  const dated = mkEl("button", { class:"bp", text:"Price dated shifts →" });
+  dated.onclick = () => openDated();
+  const nx  = mkEl("button", { class:"bs", text:"Project an annual roster →" });
   nx.onclick = () => { st.step = 2; render(); };
-  nav.appendChild(nx); el.appendChild(nav);
+  nav.append(dated,nx); el.appendChild(nav);
 }
 
 /* ── Step 2 — Roster ─────────────────────────────────────────────────────── */
@@ -1659,25 +1345,12 @@ function renderS3() {
   const savingPct = (saving / R.ty * 100).toFixed(1);
   const optRow = mkEl("div", { class:"optrow" });
   optRow.append(
-    mkEl("div", { class:"optlbl", text:"Optimised roster approach  (employer-minimum allocation)" }),
+    mkEl("div",{class:"optlbl", text:"Alternative allocation scenario" }),
     mkEl("div", { class:"optval", text:$a(R.optTy) }),
-    mkEl("div", { class:"optsub", text:"Ordinary hours assigned by marginal-cost minimisation — the employer-minimum labelling of the same worked hours. Standard (equal) allocation is "+savingPct+"% higher than this minimum." })
+    mkEl("div",{class:"optsub", text:"Cost difference from the equal-hours projection: "+savingPct+"%." })
   );
   hero.appendChild(optRow);
 
-  const tfrRow   = mkEl("div", { class:"tfrrow" });
-  const tfrField = mkEl("div", { class:"tfrfield" });
-  const tfrInp   = mkEl("input");
-  tfrInp.type="number"; tfrInp.className="tfrinp"; tfrInp.placeholder="Annual salary, e.g. 120000"; tfrInp.min=0;
-  if (st.tfr) tfrInp.value = st.tfr;
-  const tfrClr  = mkEl("button", { class:"tfrclr", text:"Clear" });
-  const tfrComp = mkEl("div",    { class:"tfrcomp" });
-  tfrInp.oninput = e => { const v=parseFloat(e.target.value); st.tfr=(v>0?v:null); updateTFRComp(tfrComp,R); renderPHBody(R); };
-  tfrClr.onclick = () => { st.tfr=null; tfrInp.value=""; tfrComp.innerHTML=""; renderPHBody(R); };
-  tfrField.append(mkEl("span",{class:"tfrsym",text:"$"}), tfrInp, tfrClr);
-  tfrRow.append(mkEl("div",{class:"tfrlbl",text:"Compare with a proposed annual salary — set-off adequacy / BOOT benchmark (optional)"}), tfrField, tfrComp);
-  updateTFRComp(tfrComp, R);
-  hero.appendChild(tfrRow);
   el.appendChild(hero);
 
   /* rate build-up */
@@ -1751,13 +1424,6 @@ function renderS3() {
     return card;
   };
 
-  /* PH clustering card */
-  const phCard = mkCardTog("Public holiday clustering — maximum payment test",
-    "Tests whether an annual salary, averaged per pay period, covers the Award entitlement in the highest penalty rate period under the selected State/Territory calendar — with no cross-period set-off (MA000020 has no annualised wage mechanism).", "phtest");
-  if (st.phtest) phCard.appendChild(mkEl("div", { id:"phtb", style:{ marginTop:"12px", paddingTop:"12px", borderTop:"0.5px solid var(--color-border-tertiary)" } }));
-  el.appendChild(phCard);
-  if (st.phtest) renderPHBody(R);
-
   /* on-costs card */
   const ocCard = mkCardTog("Employer on-costs",
     "Superannuation on OTE, long service leave accrual, payroll tax and workers' compensation — including the optimised allocation's SG effect.", "oncosts");
@@ -1823,7 +1489,7 @@ function renderS3() {
 <ul>
   <li>Minimum weekly rates from cl 19.1(a) of the Building and Construction General On-site Award 2020 [MA000020] as varied effective 1 July 2026 (PR799301); wage-related allowances per cl 19.2, 22, 23 and Schedule B.1 (PR799301); expense-related allowances (tool, fares) per cl 21.1, 26.1 and Schedule B.2 (PR799458). Weekly hire hourly rates use the unrounded quotient of (weekly rate + allowances) ÷ 38, so totals may differ by cents from rounded pay-guide figures; daily hire rates are rounded to the cent as cl 19.3(a)(ii) requires.</li>
   <li>Scope: adult CW/ECW 1(a)–ECW 9 in the general building, residential, civil and metal &amp; engineering construction sectors; weekly hire (full-time and part-time), daily hire and casual. Excluded: apprentices (cl 14, 19.7–19.9) and trainees (Schedule D), lift industry (cl 42), forepersons and supervisors (cl 43), carpenter-divers (cl 19.3(a)(iii), 23.5), piece rates (cl 19.6), higher duties (cl 19.10), mobile crane capacity adjustment (cl 19.5), special rates (cl 23.10), laser safety officer, cl 23.2(b) part-week underground rate, multistorey service-core and non-storey structure rates (cl 23.3(d), (f)), meal allowances (cl 21.2), inclement weather (cl 24), living away from home (cl 25), travel time and distant work (cl 26.2–26.4), accident pay (cl 27) and redundancy (cl 41).</li>
-  <li>Annualised salaries: MA000020 contains no annualised wage arrangements clause. A salary discharges Award obligations only through properly drafted common-law set-off, assessed pay period by pay period. The salary comparison expresses set-off headroom and BOOT benchmarking inputs only; it does not assess contractual drafting.</li>
+
   <li>Ordinary hourly rate (cl 2): the cl 19.1 minimum rate plus the industry allowance and all-purpose allowances (tool, underground, electrician's licence) and, for weekly hire, the cl 19.3(b) inclusions (air-conditioning/refrigeration, in charge of plant) and leading hand amount. The leading hand percentage is applied to the employee's own weekly rate; cl 19.2(a) requires the higher of that and the highest classification supervised. First aid (per day), multistorey (per hour) and fares (per day worked) are flat and attract no penalties.</li>
   <li>Hours (cl 16): day workers' ordinary hours are Monday–Friday within 7.00 am–6.00 pm, 8 a day, 0.4 hour of each accruing to an RDO (cl 16.2); the model treats the RDO accrual as part of a 38-hour average and prices RDO cycles by their worked pattern (the 19-day month template). Daily ordinary hours are capped at 8 for every employment type and shift regime (cl 16.2, 16.8, 16.9(a), 16.10, 17.1(e), 17.2(c)(ii)). Overtime Monday–Friday is 150% for the first 2 hours and 200% thereafter, each day standing alone (cl 29.4(a)). Saturday is wholly weekend work at 150% for the first 2 hours and 200% thereafter (cl 30.1(a)); the after-noon 200% rule (cl 30.1(b)) and the Easter Saturday 250% rule (cl 30.1(c)) are not time-modelled. Sunday 200% (cl 30.1(d)). Minimum engagements (cl 29.5, 29.10, 30.2), crib and rest periods, work during meal breaks (cl 29.6), RDO work at Saturday rates (cl 16.6) and rest after overtime (cl 29.8) are not modelled.</li>
   <li>Shiftwork — cl 17.1 (general building, residential, metal &amp; engineering construction): morning and early-afternoon shifts 125%; afternoon, night and early-morning shifts 150%, payable when employed continuously for 5 shifts Monday to Friday; broken shifts (less than 38 ordinary hours over 5 consecutive shifts Monday to Friday) 150% for the first 2 hours and 200% thereafter; Saturday/Sunday work at weekend overtime rates (cl 17.1(h)); hours beyond the shift Monday to Friday 200% (cl 17.1(i)). The five-shift test is applied per calendar week of the cycle and can be overridden. Shift type follows the painted tile; start-time definitions (cl 17.1(a)) are the user's to apply. The 3 × 8 continuous-shift crib and 24-minute accrual arrangement (cl 17.1(e)) is not separately modelled.</li>
@@ -1833,7 +1499,7 @@ function renderS3() {
   <li>Public holidays: expected PHs on rostered working days = PHs/yr × working-day fraction, priced against the roster's average rates. Shiftworker mode assumes rostered PH shifts are worked at 250% (cl 29.9, 30.1(e); casual 275%). Day-worker mode assumes PHs are not worked and are paid without loss for ordinary hours (NES s 116), with rostered overtime lost. The RDO accrual on public holidays not worked (cl 16.3) is not separately modelled. Casuals are paid only for worked PHs.</li>
   <li>Flat allowances payable per day or hour worked (first aid, fares, multistorey) are scaled to (52 − leave weeks)/52 of the roster's annual working days; daily-hire cl 23.7/23.9 amounts are paid every week. The calculator uses 52 cycles of 7 days (364 days a year).</li>
   <li>On-costs: superannuation (12%) on OTE per SGAA s 6 and SGR 2009/2, computed separately for standard and optimised allocations. Long service leave for construction is usually covered by state portable schemes, whose levies differ from the indicative 1.7% accrual; payroll tax (4.85% VIC) and workers' compensation (1.8%) are indicative only. Income tax and over-award payments are not included.</li>
-  <li>Public holiday clustering / maximum payment test: each pay period is tested standalone — above-Award payments in other pay periods are not set off against the Award obligation arising in the highest penalty rate period. Assumes clustered public holidays fall on rostered working days (worked at full shift length in shiftworker mode; paid-not-worked in day-worker mode), priced at the modelled PH increment; ordinary shift pay per period is approximated by the roster-cycle average, and pay period alignment that captures the maximum cluster is assumed. Calendars reflect each jurisdiction's public holidays legislation as at July 2026 (WA includes the 2028 reform; NSW includes the 2026–2027 ANZAC Day additional-Monday trial; Tasmania substitutes weekend-falling holidays). Regional, part-day and bank-only holidays are excluded. Verify critical dates against the relevant gazette.</li>
+
   <li>This calculator is for information purposes only. It does not constitute legal advice. Refer to the Building and Construction General On-site Award 2020 [MA000020] and the Fair Work Ombudsman for authoritative guidance on your specific circumstances.</li>
 </ul>`;
   el.appendChild(nt);
@@ -1864,10 +1530,10 @@ function renderS3() {
 function renderReportHeader() {
   const el = document.getElementById("rpthdr"); if (!el) return;
   el.innerHTML = "";
-  const stateName = (PH_STATES.filter(x => x[0]===st.phState)[0] || PH_STATES[0])[1];
+
   const today = new Date().toLocaleDateString("en-AU", { day:"numeric", month:"long", year:"numeric" });
   const row = mkEl("div", { class:"rptr" });
-  const items = [["Assessment date", today], ["Rates effective", RATES_EFFECTIVE], ["Sector", A.SECT[st.sector].label], ["Jurisdiction (PH calendar)", stateName]];
+  const items = [["Assessment date", today], ["Rates effective", RATES_EFFECTIVE], ["Sector", A.SECT[st.sector].label]];
   if (st.ref && st.ref.trim()) items.push(["Reference", st.ref.trim()]);
   items.forEach(x => {
     const it = mkEl("div");
@@ -1876,7 +1542,7 @@ function renderReportHeader() {
   });
   el.appendChild(row);
   el.appendChild(mkEl("div", { class:"rptd",
-    text:"This assessment is generated for information and screening purposes only and does not constitute legal or financial advice. Calculations are indicative, produced under the assumptions and limitations stated in this report, and should be verified against the Building and Construction General On-site Award 2020 [MA000020], the Fair Work Act 2009 (Cth) and current Fair Work Commission determinations before being relied upon. MA000020 has no annualised wage arrangements clause: salary comparisons in this report express common-law set-off headroom and BOOT benchmarking inputs only. Generated by the Briefer Building and Construction Award calculator (constructionaward.briefer.com.au)." }));
+    text:"This assessment is generated for information and screening purposes only and does not constitute legal or financial advice. Generated by the Briefer Building and Construction Award calculator (constructionaward.briefer.com.au)." }));
 }
 window.addEventListener("beforeprint", renderReportHeader);
 
@@ -1905,5 +1571,6 @@ try {
 }
 
 </script>
+<script src="dated-ui.js"></script>
 </body>
 </html>
