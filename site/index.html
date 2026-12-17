@@ -332,7 +332,7 @@
   <div id="s2" style="display:none"></div>
   <div id="s3" style="display:none"></div>
   <section id="dated" class="cd" hidden aria-labelledby="dated-title">
-    <h2 class="ch" id="dated-title" tabindex="-1">Price dated shifts by pay period</h2>
+    <h2 class="ch" id="dated-title" tabindex="-1">Dated work and paid time by pay period</h2>
     <p class="cs" id="dated-profile"></p>
     <form id="dated-form" class="no-print">
       <div id="dated-leading-row" hidden>
@@ -349,12 +349,39 @@
       <label for="dated-roster">Agreed ordinary-hours roster</label>
       <div class="td" id="dated-roster-help"></div>
       <textarea id="dated-roster" aria-describedby="dated-roster-help" placeholder="2026-07-06 07:00,2026-07-06 11:00" spellcheck="false"></textarea>
+      <fieldset id="dated-eligibility" hidden>
+        <legend>Shift eligibility</legend>
+        <label for="dated-context">Complete roster context</label>
+        <div class="td" id="dated-context-help">First date, last date (inclusive). Include surrounding shifts where needed. Within these dates, no shift entry means a day off.</div>
+        <input id="dated-context" aria-describedby="dated-context-help" placeholder="2026-07-06,2026-07-19">
+        <label><input id="dated-complete" type="checkbox"> These dates cover the whole shift engagement</label>
+        <div id="dated-general-context" hidden>
+          <label for="dated-protected">Confirmed cl 17.1(c) exceptions (optional)</label>
+          <div class="td" id="dated-protected-help">One Monday per line, for a qualifying job finish or employer termination during the week.</div>
+          <textarea id="dated-protected" aria-describedby="dated-protected-help" spellcheck="false"></textarea>
+        </div>
+        <div id="dated-civil-context" hidden>
+          <label for="dated-cycles">Actual civil ordinary-hours cycles</label>
+          <div class="td" id="dated-cycle-help">For the night rotation test, enter each actual 2-, 3- or 4-week cycle: first date, last date (inclusive).</div>
+          <textarea id="dated-cycles" aria-describedby="dated-cycle-help" spellcheck="false"></textarea>
+          <label><input id="dated-own-request" type="checkbox"> Worker requested the night arrangement (cl 17.2(n))</label>
+        </div>
+      </fieldset>
       <label for="dated-work">Worked engagements</label>
       <div class="td" id="dated-work-help">One line per engagement: start, finish, and optionally unpaid break start, unpaid break finish. Append <code>,rdo</code> for work on an unbanked rostered day off or <code>,recall</code> for a qualifying overtime recall. Use site-local dates and the actual finish date after midnight.</div>
-      <textarea id="dated-work" aria-describedby="dated-work-help" placeholder="2026-07-06 07:00,2026-07-06 15:00" required spellcheck="false"></textarea>
+      <textarea id="dated-work" aria-describedby="dated-work-help" placeholder="2026-07-06 07:00,2026-07-06 15:00" spellcheck="false"></textarea>
       <label for="dated-holidays">Public holidays at the worksite</label>
       <div class="td" id="dated-holiday-help">One date per line, or start, finish for a part-day holiday. Enter the applicable dates, including any substitutions.</div>
       <textarea id="dated-holidays" aria-describedby="dated-holiday-help" placeholder="2026-12-25" spellcheck="false"></textarea>
+      <label for="dated-paid-time">Paid non-work time</label>
+      <div class="td" id="dated-paid-time-help">One line per event: start, finish, then <code>annual</code>, <code>personal</code>, <code>holiday</code> or <code>rdo</code>. For a paid rostered off shift use <code>offshift</code> followed by its applicable hourly rate. Enter an annual leave episode as one interval, even if it spans periods.</div>
+      <textarea id="dated-paid-time" aria-describedby="dated-paid-time-help" placeholder="2026-07-08 07:00,2026-07-08 15:00,personal" spellcheck="false"></textarea>
+      <label for="dated-base-rate">NES base rate ($/hour)</label>
+      <div class="td" id="dated-base-help">For paid holiday absences and personal/carer’s leave. Enter the employee’s base rate before penalties, loadings and separately identifiable allowances. If higher than the award ordinary rate, it also informs annual leave pay.</div>
+      <input id="dated-base-rate" aria-describedby="dated-base-help" type="number" min="0.0001" step="any" inputmode="decimal">
+      <label for="dated-payments">Actual comparable gross pay (optional)</label>
+      <div class="td" id="dated-payments-help">Exact entitlement-period first date, last date, comparable gross paid. Add a fourth column for the payment date to enter instalments or annual leave paid in advance. Attribute each amount once to the period it covers, not the period cash was received.</div>
+      <textarea id="dated-payments" aria-describedby="dated-payments-help" placeholder="2026-07-06,2026-07-12,600.00" spellcheck="false"></textarea>
       <div class="nav">
         <button class="bs" type="button" id="dated-back">← Adjust profile</button>
         <button class="bs" type="button" id="dated-example">Load example</button>

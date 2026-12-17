@@ -1,13 +1,13 @@
 # Building and Construction General On-site Award Entitlements Calculator (MA000020)
 
 Browser calculator for the **Building and Construction General On-site
-Award 2020 [MA000020]**. The dated workflow prices worked engagements
-against agreed ordinary hours and totals the priced components by actual
+Award 2020 [MA000020]**. The dated workflow prices worked engagements and paid
+non-work time against the agreed roster and totals the priced components by actual
 pay period. The separate annual projection uses a repeating roster pattern.
 
 | | |
 |---|---|
-| **Version** | v2 |
+| **Version** | v3 |
 | **Files** | `site/index.html`, `site/dated.js`, `site/dated-ui.js` (no runtime packages; inputs stay in the browser) |
 | **Deployment** | `constructionaward.briefer.com.au` |
 | **Rates effective** | 1 July 2026 — PR799301 (minimum rates & wage-related allowances), PR799458 (expense-related allowances) |
@@ -16,21 +16,58 @@ pay period. The separate annual projection uses a repeating roster pattern.
 
 ---
 
+## Version history
+
+- **v3** — Paid annual and personal/carer’s leave, public-holiday absence,
+  paid RDOs and rostered off shifts in dated period totals. Derives clause 17
+  shift eligibility from dated rosters and compares actual comparable gross
+  pay with the calculated amount for each period, without netting periods.
+- **v2** — 17 December 2026. Added dated worked-shift pricing against agreed
+  ordinary hours and actual pay periods. Removed the averaged salary clearance.
+  [Release PR](https://github.com/bjobrien1980/constructionaward-site/pull/2).
+- **v1** — 17 December 2026. First calculator release, with repeating roster
+  projections and an award rate build. [Release PR](https://github.com/bjobrien1980/constructionaward-site/pull/1).
+
 ## Purpose and framing
 
-### Dated worked-shift pricing
+### Dated work, paid non-work time and reconciliation
 
 - Choose the employee profile and select **Price dated shifts**. Enter inclusive
   pay-period dates, the dated agreed ordinary windows, and actual engagements
   (including any unpaid break). Enter applicable holidays and substitutions.
   Append `,rdo` for work on an unbanked RDO or `,recall` for a qualifying recall.
-- The engine intersects paid time with the roster, prices the resulting rate
-  segments and totals each period separately. Shiftwork users supply the
-  applicable clause 17 code. Payment periods should reflect clause 20.
-- These are worked-shift totals, not a total payroll obligation or a salary/BOOT
-  determination. Annual leave, paid absences, accrued RDOs or rostered off shifts,
-  weekly amounts outside the hourly rate and special rates are separate.
-  Times are local wall-clock values; changes at daylight-saving transitions
+- Supply complete dated roster context for shiftwork, including ordinary shifts
+  that would have been worked but for a holiday or leave. Clause 17.1 uses start
+  times and the Monday–Friday/38-hour test using actual ordinary time worked,
+  including rostered public-holiday time. Enter all pay periods that cover the
+  qualification week and any fact-dependent clause 17.1(c) exception separately.
+  The civil model assesses consecutive shifts of
+  the same type (off days do not break the run), complete 2-, 3- or 4-week
+  cycles and scheduled working minutes for the permanent-night tests. Confirm
+  the whole engagement or extend context when a run is truncated. The employee’s
+  own request for nights is a separate input, not inferred from the roster.
+- Paid non-work entries use `start,finish,type`. Types are `annual`, `personal`,
+  `holiday` and `rdo`; `offshift` also takes the applicable hourly rate. Personal
+  leave and holiday absence use the supplied NES base rate (Fair Work Act
+  ss 16, 99 and 116); holidays displace leave (ss 89 and 98). Annual leave uses
+  the greater of the 17.5% loading or the modelled clause 17 shift loading over
+  the **leave episode** (cl 31.2), assigned to the periods where it falls.
+  For an agreed eight-hour day-work roster under cl 16.2, append `,rdo` to each
+  ordinary roster window on that day to separate accrued time from current pay.
+  The part-time profile treats tagged windows pro rata under an agreed cl 16.9(c)
+  arrangement; untagged part-time windows paid for actual hours do not accrue RDOs.
+  Enter actual paid RDOs/off shifts from established credits separately. A civil
+  off-shift payment may accompany tagged emergency work on that shift (cl 17.2(h)).
+  The calculator does not track bank balances or calculate total leave accrual.
+- Actual gross pay must cover the **same items and exact same dates** as the
+  calculated amount. Attribute advance payments to the period of entitlement,
+  not the cash-receipt period, and use the optional payment-date column when
+  recording separate instalments. The difference is shown separately per period; omitting a
+  payment is not the same as entering zero. Nothing is netted across periods.
+  Payment frequency should reflect clause 20. The result is not a set-off or
+  BOOT determination.
+- Stand-alone weekly amounts, employer on-costs and special rates are outside
+  dated totals. Times are local wall-clock values; daylight-saving clock changes
   are not modelled. Use the 1 July 2026 rate version only when applicable.
 
 ### Annual projection
